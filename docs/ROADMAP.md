@@ -1,21 +1,13 @@
-# Roadmap and Progress
+# ROADMAP — メニュー表示 Web アプリ
 
-Last updated: Not started
-Current status: Template — no project work completed
+## 現在地
+- モック完成（2026-12-11）: 導線（トップ → ドリンク／フード → 一覧 → 商品ページ）、写真ギャラリー、戻る＋パンくず、写真差し替えデモまで実装済み。データはサンプル固定。
 
-## Current position
-- Project goal and specification: Not yet defined
-- Implementation: Not started
-- Known blockers: None recorded
+## 次のステップ（本番化）
+1. GAS プロジェクトへ `src/` のファイルを取り込み、ウェブアプリとしてデプロイして動作確認
+2. スプレッドシート（商品マスタ）＋ Drive（商品別フォルダ）の実データ連携を `Code.gs` の `getMenuDataFromSources_()` に実装
+3. 実写真・動画へ差し替え、店頭 QR コード設置
 
-## Next task
-- Define the first small, usable feature in `docs/SPECIFICATION.md`.
-- Implement it using the lightest viable workflow.
-
-## Later
-<!-- Add only milestones that become useful; do not invent phases or test gates. -->
-Not defined.
-
-## Completed
-<!-- Record significant completed milestones briefly. -->
-None.
+## 未決定
+- 実メニューの商品構成・価格（マトイコーヒー実データの投入タイミング）
+- 公開範囲（誰でも閲覧可／店舗内限定の案内方法）
