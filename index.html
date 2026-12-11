@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<base target="_top">
+<title>メニュー | サンプルカフェ（モック）</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; background:#faf6ef; color:#2e2620; }
+  header { position:sticky; top:0; z-index:10; background:#3b2d23; color:#fff; padding:10px 14px; }
+  .head-row { display:flex; align-items:center; gap:10px; max-width:720px; margin:0 auto; }
+  #backBtn { background:#fff; color:#3b2d23; border:0; border-radius:999px; padding:8px 14px; font-size:15px; cursor:pointer; min-width:86px; }
+  #backBtn:disabled { opacity:.35; cursor:default; }
+  .shop { font-weight:700; font-size:17px; }
+  .crumb { max-width:720px; margin:6px auto 0; font-size:13px; opacity:.9; }
+  .crumb a { color:#ffd98a; cursor:pointer; text-decoration:underline; }
+  main { max-width:720px; margin:0 auto; padding:16px 14px 40px; }
+  .view { display:none; } .view.active { display:block; }
+  h1 { font-size:24px; margin:8px 0 4px; } .sub { color:#6b5d4f; margin:0 0 16px; }
+  .cat-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:480px){ .cat-grid{ grid-template-columns:1fr; } }
+  .cat-card { border:0; border-radius:16px; padding:28px 16px; font-size:22px; font-weight:700; cursor:pointer; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+  .cat-card .emoji { font-size:44px; display:block; margin-bottom:8px; }
+  .cat-card small { display:block; font-size:13px; font-weight:400; color:#6b5d4f; margin-top:6px; }
+  .item-card { display:flex; gap:12px; width:100%; text-align:left; border:0; background:#fff; border-radius:14px; padding:10px; margin-bottom:12px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.07); }
+  .item-card img { width:110px; height:84px; object-fit:cover; border-radius:10px; background:#e8dcc8; }
+  .item-card .name { font-size:18px; font-weight:700; }
+  .item-card .price { color:#b3541e; font-weight:700; margin:2px 0; }
+  .item-card .desc { font-size:13px; color:#6b5d4f; }
+  .item-card .count { font-size:12px; color:#8a7a68; margin-top:4px; }
+  .gallery { position:relative; background:#000; border-radius:14px; overflow:hidden; }
+  .gallery img.main { width:100%; height:320px; object-fit:cover; display:block; background:#222; }
+  .g-nav { position:absolute; top:50%; transform:translateY(-50%); background:rgba(255,255,255,.9); border:0; width:42px; height:42px; border-radius:50%; font-size:20px; cursor:pointer; }
+  #gPrev { left:8px; } #gNext { right:8px; }
+  .g-count { position:absolute; right:10px; bottom:10px; background:rgba(0,0,0,.65); color:#fff; padding:3px 10px; border-radius:999px; font-size:13px; }
+  .g-cap { font-size:14px; color:#4c4036; margin:8px 2px 0; min-height:20px; }
+  .thumbs { display:flex; gap:8px; margin-top:10px; overflow-x:auto; }
+  .thumbs img { width:72px; height:54px; object-fit:cover; border-radius:8px; cursor:pointer; border:3px solid transparent; background:#e8dcc8; }
+  .thumbs img.sel { border-color:#b3541e; }
+  .video-box { margin-top:18px; border:2px dashed #a68b6b; border-radius:14px; padding:22px 14px; text-align:center; background:#fff8ec; color:#6b5d4f; font-size:14px; }
+  .video-box .play { font-size:34px; display:block; margin-bottom:6px; }
+  .price-big { font-size:20px; color:#b3541e; font-weight:700; }
+  details.replace { margin-top:22px; background:#fff; border-radius:14px; padding:12px 14px; box-shadow:0 2px 8px rgba(0,0,0,.07); }
+  details.replace summary { cursor:pointer; font-weight:700; }
+  .replace p { font-size:13px; color:#6b5d4f; }
+  .replace button { border:0; border-radius:999px; padding:9px 14px; margin:4px 6px 4px 0; cursor:pointer; background:#3b2d23; color:#fff; font-size:14px; }
+  .replace button.secondary { background:#e8dcc8; color:#3b2d23; }
+  footer { text-align:center; color:#8a7a68; font-size:12px; padding:0 14px 24px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-row">
+    <button id="backBtn" type="button">← もどる</button>
+    <div class="shop">☕ サンプルカフェ <span style="font-weight:400;font-size:13px;">メニュー（モック）</span></div>
+  </div>
+  <div class="crumb" id="crumb"></div>
+</header>
+
+<main>
+  <!-- トップ -->
+  <section id="view-home" class="view active">
+    <h1>メニュー</h1>
+    <p class="sub">注文ではなく、写真や動画で見てもらうためのメニューです。カテゴリを選んでください。</p>
+    <div class="cat-grid" id="catGrid"></div>
+  </section>
+
+  <!-- 商品一覧 -->
+  <section id="view-list" class="view">
+    <h1 id="listTitle"></h1>
+    <p class="sub" id="listSub"></p>
+    <div id="itemList"></div>
+  </section>
+
+  <!-- 商品詳細 -->
+  <section id="view-detail" class="view">
+    <h1 id="dName"></h1>
+    <div class="price-big" id="dPrice"></div>
+    <p class="sub" id="dDesc"></p>
+
+    <div class="gallery" id="gallery">
+      <img class="main" id="gMain" alt="商品写真">
+      <button class="g-nav" id="gPrev" type="button" aria-label="前の写真">‹</button>
+      <button class="g-nav" id="gNext" type="button" aria-label="次の写真">›</button>
+      <div class="g-count" id="gCount"></div>
+    </div>
+    <div class="g-cap" id="gCap"></div>
+    <div class="thumbs" id="gThumbs"></div>
+
+    <div class="video-box"><span class="play">▶️</span><span id="dVideo"></span></div>
+
+    <details class="replace">
+      <summary>店側用：写真を差し替える（モック）</summary>
+      <p>この端末の写真で、その場で差し替え・追加を試せます（保存はされません）。本番では Drive の商品フォルダのファイルを入れ替えるだけで差し替わります。</p>
+      <button type="button" id="btnReplace">今の写真を差し替え</button>
+      <button type="button" id="btnAdd" class="secondary">写真を追加</button>
+      <button type="button" id="btnReset" class="secondary">元に戻す</button>
+      <input type="file" id="fileReplace" accept="image/*" hidden>
+      <input type="file" id="fileAdd" accept="image/*" multiple hidden>
+    </details>
+  </section>
+</main>
+
+<footer>モック版：データはサンプルです。注文機能はありません。</footer>
+
+<script>
+// GAS 外（ブラウザ単体プレビュー）でも動くよう、Code.gs と同じサンプルデータを同梱。
+// GAS 上では google.script.run.getMenuData() の戻り値が優先される。
+var FALLBACK_DATA = {
+  categories: [
+    { id:'drink', name:'ドリンク', emoji:'🥤', tagline:'写真で見るドリンクメニュー' },
+    { id:'food',  name:'フード',   emoji:'🍽️', tagline:'写真で見るフードメニュー' }
+  ],
+  items: [
+    { id:'drink-latte', category:'drink', name:'カフェラテ', price:550, description:'ミルクの泡の感じまで、写真でどうぞ。',
+      photos:[{url:'https://placehold.co/800x600/e8dcc8/5a4632?text=Cafe+Latte+1',caption:'カフェラテ（全体）'},{url:'https://placehold.co/800x600/d9c7a7/5a4632?text=Cafe+Latte+2',caption:'ラテアート寄り'},{url:'https://placehold.co/800x600/cbb489/5a4632?text=Cafe+Latte+3',caption:'カップ横から'}],
+      videoNote:'動画枠（モック）：本番ではミルクを注ぐ様子などの Drive 動画を差し込む' },
+    { id:'drink-iced-coffee', category:'drink', name:'アイスコーヒー', price:450, description:'氷の透明感とグラスの汗が売り。',
+      photos:[{url:'https://placehold.co/800x600/2f2a26/f2e9dc?text=Iced+Coffee+1',caption:'アイスコーヒー（全体）'},{url:'https://placehold.co/800x600/453b33/f2e9dc?text=Iced+Coffee+2',caption:'氷の寄り'}],
+      videoNote:'動画枠（モック）：本番では注ぐ様子の Drive 動画を差し込む' },
+    { id:'drink-matcha-latte', category:'drink', name:'抹茶ラテ', price:600, description:'緑のグラデーションが写真映えする一杯。',
+      photos:[{url:'https://placehold.co/800x600/7a9a5b/ffffff?text=Matcha+Latte+1',caption:'抹茶ラテ（全体）'},{url:'https://placehold.co/800x600/5d7f43/ffffff?text=Matcha+Latte+2',caption:'上から'},{url:'https://placehold.co/800x600/93b374/ffffff?text=Matcha+Latte+3',caption:'グラデーション寄り'}],
+      videoNote:'動画枠（モック）：本番では抹茶を点てる様子の Drive 動画を差し込む' },
+    { id:'drink-lemonade', category:'drink', name:'自家製レモネード', price:500, description:'輪切りレモン入り。季節で中身が変わります。',
+      photos:[{url:'https://placehold.co/800x600/f2d06b/5a4632?text=Lemonade+1',caption:'レモネード（全体）'},{url:'https://placehold.co/800x600/ecc94b/5a4632?text=Lemonade+2',caption:'レモンの寄り'}],
+      videoNote:'動画枠（モック）：本番では炭酸の泡の Drive 動画を差し込む' },
+    { id:'food-napolitan', category:'food', name:'ナポリタン', price:900, description:'湯気まで見てほしい、定番の一皿。',
+      photos:[{url:'https://placehold.co/800x600/c8552e/ffffff?text=Napolitan+1',caption:'ナポリタン（全体）'},{url:'https://placehold.co/800x600/a8431f/ffffff?text=Napolitan+2',caption:'麺の寄り'},{url:'https://placehold.co/800x600/e07a4a/ffffff?text=Napolitan+3',caption:'粉チーズがけ後'}],
+      videoNote:'動画枠（モック）：本番では湯気・チーズをかける様子の Drive 動画を差し込む' },
+    { id:'food-croissant-sand', category:'food', name:'クロワッサンサンド', price:750, description:'断面の層と具材を見せる商品。',
+      photos:[{url:'https://placehold.co/800x600/e0aa6e/5a4632?text=Croissant+Sand+1',caption:'クロワッサンサンド（全体）'},{url:'https://placehold.co/800x600/c98d4e/5a4632?text=Croissant+Sand+2',caption:'断面'}],
+      videoNote:'動画枠（モック）：本番では焼き上がりの Drive 動画を差し込む' },
+    { id:'food-curry', category:'food', name:'カレーライス', price:950, description:'ルーの照りと副菜の彩り。',
+      photos:[{url:'https://placehold.co/800x600/8a5a2b/ffffff?text=Curry+1',caption:'カレーライス（全体）'},{url:'https://placehold.co/800x600/6f451e/ffffff?text=Curry+2',caption:'ルーの寄り'},{url:'https://placehold.co/800x600/a9743a/ffffff?text=Curry+3',caption:'副菜側から'}],
+      videoNote:'動画枠（モック）：本番ではルーをかける様子の Drive 動画を差し込む' },
+    { id:'food-cheesecake', category:'food', name:'チーズケーキ', price:550, description:'切り分け面のなめらかさを見せる。',
+      photos:[{url:'https://placehold.co/800x600/f0e0b6/5a4632?text=Cheesecake+1',caption:'チーズケーキ（全体）'},{url:'https://placehold.co/800x600/e3cb8f/5a4632?text=Cheesecake+2',caption:'断面'}],
+      videoNote:'動画枠（モック）：本番ではカットする様子の Drive 動画を差し込む' },
+    { id:'food-pudding', category:'food', name:'プリン', price:450, description:'カラメルの垂れ具合がポイント。',
+      photos:[{url:'https://placehold.co/800x600/f7e08a/5a4632?text=Pudding+1',caption:'プリン（全体）'},{url:'https://placehold.co/800x600/efc95c/5a4632?text=Pudding+2',caption:'カラメル寄り'},{url:'https://placehold.co/800x600/fbe9a7/5a4632?text=Pudding+3',caption:'スプーン入れ'}],
+      videoNote:'動画枠（モック）：本番では型から出す様子の Drive 動画を差し込む' }
+  ]
+};
+
+var DATA = null;
+var state = { screen:'home', category:null, itemId:null, photoIdx:0, stack:[] };
+// 差し替えデモ用：itemId -> 作業コピー（元データは書き換えない）
+var photoOverrides = {};
+
+function yen(n){ return '¥' + Number(n).toLocaleString('ja-JP'); }
+function catById(id){ return DATA.categories.filter(function(c){return c.id===id;})[0]; }
+function itemById(id){ return DATA.items.filter(function(i){return i.id===id;})[0]; }
+function photosOf(item){
+  var src = photoOverrides[item.id] || item.photos;
+  return src.map(function(p){ return (typeof p === 'string') ? {url:p, caption:''} : p; });
+}
+
+function show(screen){
+  state.screen = screen;
+  ['home','list','detail'].forEach(function(s){
+    document.getElementById('view-'+s).classList.toggle('active', s===screen);
+  });
+  document.getElementById('backBtn').disabled = (screen==='home');
+  renderCrumb();
+  window.scrollTo(0,0);
+}
+function go(screen, opts){
+  state.stack.push({ screen: state.screen, category: state.category, itemId: state.itemId });
+  if (opts && opts.category !== undefined) state.category = opts.category;
+  if (opts && opts.itemId !== undefined) state.itemId = opts.itemId;
+  if (screen==='list') renderList();
+  if (screen==='detail') renderDetail();
+  show(screen);
+}
+function goHome(){ state.stack = []; state.category=null; state.itemId=null; show('home'); }
+function goBack(){
+  var prev = state.stack.pop();
+  if (!prev) { goHome(); return; }
+  state.category = prev.category; state.itemId = prev.itemId;
+  if (prev.screen==='list') renderList();
+  if (prev.screen==='detail') renderDetail();
+  show(prev.screen);
+}
+function renderCrumb(){
+  var el = document.getElementById('crumb');
+  var parts = ['<a id="crumbHome">トップ</a>'];
+  if (state.screen==='list' || state.screen==='detail') {
+    var c = catById(state.category);
+    if (c) parts.push(state.screen==='list' ? c.name : '<a id="crumbCat">'+c.name+'</a>');
+  }
+  if (state.screen==='detail') {
+    var it = itemById(state.itemId);
+    if (it) parts.push(it.name);
+  }
+  el.innerHTML = parts.join(' &gt; ');
+  document.getElementById('crumbHome').onclick = goHome;
+  var cc = document.getElementById('crumbCat');
+  if (cc) cc.onclick = goBack;
+}
+
+function renderHome(){
+  var grid = document.getElementById('catGrid');
+  grid.innerHTML = '';
+  DATA.categories.forEach(function(c){
+    var n = DATA.items.filter(function(i){return i.category===c.id;}).length;
+    var b = document.createElement('button');
+    b.className = 'cat-card'; b.type = 'button';
+    b.innerHTML = '<span class="emoji">'+c.emoji+'</span>'+c.name+'<small>'+c.tagline+'（'+n+'品）</small>';
+    b.onclick = function(){ go('list', { category: c.id }); };
+    grid.appendChild(b);
+  });
+}
+function renderList(){
+  var c = catById(state.category);
+  document.getElementById('listTitle').textContent = c.name;
+  document.getElementById('listSub').textContent = c.tagline + '。気になる商品をタップすると写真が大きく見られます。';
+  var wrap = document.getElementById('itemList');
+  wrap.innerHTML = '';
+  DATA.items.filter(function(i){return i.category===c.id;}).forEach(function(item){
+    var photos = photosOf(item);
+    var b = document.createElement('button');
+    b.className = 'item-card'; b.type = 'button';
+    b.innerHTML = '<img alt=""><div><div class="name"></div><div class="price"></div><div class="desc"></div><div class="count">📷 写真 '+photos.length+' 枚＋動画枠</div></div>';
+    b.querySelector('img').src = photos[0].url;
+    b.querySelector('.name').textContent = item.name;
+    b.querySelector('.price').textContent = yen(item.price);
+    b.querySelector('.desc').textContent = item.description;
+    b.onclick = function(){ state.photoIdx = 0; go('detail', { itemId: item.id }); };
+    wrap.appendChild(b);
+  });
+}
+function renderDetail(){
+  var item = itemById(state.itemId);
+  document.getElementById('dName').textContent = item.name;
+  document.getElementById('dPrice').textContent = yen(item.price);
+  document.getElementById('dDesc').textContent = item.description;
+  document.getElementById('dVideo').textContent = item.videoNote || '動画枠（モック）';
+  renderGallery();
+}
+function renderGallery(){
+  var item = itemById(state.itemId);
+  var photos = photosOf(item);
+  if (state.photoIdx >= photos.length) state.photoIdx = 0;
+  var p = photos[state.photoIdx];
+  document.getElementById('gMain').src = p.url;
+  document.getElementById('gCap').textContent = p.caption || '';
+  document.getElementById('gCount').textContent = (state.photoIdx+1) + ' / ' + photos.length;
+  var th = document.getElementById('gThumbs');
+  th.innerHTML = '';
+  photos.forEach(function(ph, idx){
+    var img = document.createElement('img');
+    img.src = ph.url; img.alt = ph.caption || '';
+    if (idx === state.photoIdx) img.className = 'sel';
+    img.onclick = function(){ state.photoIdx = idx; renderGallery(); };
+    th.appendChild(img);
+  });
+}
+function stepPhoto(d){
+  var photos = photosOf(itemById(state.itemId));
+  state.photoIdx = (state.photoIdx + d + photos.length) % photos.length;
+  renderGallery();
+}
+
+// 写真差し替えデモ（端末内のみ・保存しない）
+function readAsDataUrl(file, cb){
+  var r = new FileReader();
+  r.onload = function(){ cb(r.result); };
+  r.readAsDataURL(file);
+}
+function ensureOverride(item){
+  if (!photoOverrides[item.id]) {
+    photoOverrides[item.id] = item.photos.map(function(p){ return { url:p.url, caption:p.caption }; });
+  }
+  return photoOverrides[item.id];
+}
+document.getElementById('btnReplace').onclick = function(){ document.getElementById('fileReplace').click(); };
+document.getElementById('btnAdd').onclick = function(){ document.getElementById('fileAdd').click(); };
+document.getElementById('btnReset').onclick = function(){
+  delete photoOverrides[state.itemId]; state.photoIdx = 0; renderGallery();
+};
+document.getElementById('fileReplace').onchange = function(e){
+  var f = e.target.files[0]; if (!f) return;
+  readAsDataUrl(f, function(url){
+    var arr = ensureOverride(itemById(state.itemId));
+    arr[state.photoIdx] = { url:url, caption:'差し替え写真（モック）' };
+    renderGallery(); e.target.value = '';
+  });
+};
+document.getElementById('fileAdd').onchange = function(e){
+  var files = Array.prototype.slice.call(e.target.files || []); if (!files.length) return;
+  var arr = ensureOverride(itemById(state.itemId));
+  var done = 0;
+  files.forEach(function(f){
+    readAsDataUrl(f, function(url){
+      arr.push({ url:url, caption:'追加写真（モック）' });
+      if (++done === files.length) { state.photoIdx = arr.length - 1; renderGallery(); }
+    });
+  });
+  e.target.value = '';
+};
+
+document.getElementById('backBtn').onclick = goBack;
+document.getElementById('gPrev').onclick = function(){ stepPhoto(-1); };
+document.getElementById('gNext').onclick = function(){ stepPhoto(1); };
+document.addEventListener('keydown', function(e){
+  if (state.screen !== 'detail') return;
+  if (e.key === 'ArrowLeft') stepPhoto(-1);
+  if (e.key === 'ArrowRight') stepPhoto(1);
+});
+// スワイプ
+(function(){
+  var x0 = null, g = document.getElementById('gallery');
+  g.addEventListener('touchstart', function(e){ x0 = e.changedTouches[0].clientX; }, {passive:true});
+  g.addEventListener('touchend', function(e){
+    if (x0 === null) return;
+    var dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 40) stepPhoto(dx < 0 ? 1 : -1);
+    x0 = null;
+  }, {passive:true});
+})();
+
+function init(data){
+  DATA = data;
+  renderHome();
+  show('home');
+}
+// GAS 上ではサーバー側データを取得。失敗時／GAS 外では同梱データで起動。
+if (typeof google !== 'undefined' && google.script && google.script.run) {
+  google.script.run
+    .withSuccessHandler(init)
+    .withFailureHandler(function(){ init(FALLBACK_DATA); })
+    .getMenuData();
+} else {
+  init(FALLBACK_DATA);
+}
+</script>
+</body>
+</html>
