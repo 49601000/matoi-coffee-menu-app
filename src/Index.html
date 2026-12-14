@@ -129,7 +129,7 @@
     <div class="g-cap" id="gCap"></div>
     <div class="thumbs" id="gThumbs"></div>
 
-    <div class="video-box"><span class="play">▶️</span><span id="dVideo"></span></div>
+    <div class="video-box" id="videoBox"><span class="play">▶️</span><span id="dVideo"></span></div>
 
     <details class="replace">
       <summary>店側用：写真を差し替える（モック）</summary>
@@ -145,6 +145,7 @@
 
 <footer>モック版：データはサンプルです。注文機能はありません。</footer>
 
+<script type="application/json" id="menuJson"><?!= menuJson ?></script>
 <script>
 // GAS 外（ブラウザ単体プレビュー）でも動くよう、Code.gs と同じサンプルデータを同梱。
 // GAS 上では google.script.run.getMenuData() の戻り値が優先される。
@@ -262,8 +263,8 @@ function renderList(){
     var photos = photosOf(item);
     var b = document.createElement('button');
     b.className = 'item-card'; b.type = 'button';
-    b.innerHTML = '<img alt=""><div><div class="name"></div><div class="price"></div><div class="desc"></div><div class="count">📷 写真 '+photos.length+' 枚＋動画枠</div></div>';
-    b.querySelector('img').src = photos[0].url;
+    b.innerHTML = '<img alt="" loading="lazy" decoding="async"><div><div class="name"></div><div class="price"></div><div class="desc"></div><div class="count">📷 写真 '+photos.length+' 枚'+(item.videos && item.videos.length ? '＋動画 '+item.videos.length+' 本' : '＋動画枠')+'</div></div>';
+    b.querySelector('img').src = photos[0].thumb || photos[0].url;
     b.querySelector('.name').textContent = item.name;
     b.querySelector('.price').textContent = yen(item.price);
     b.querySelector('.desc').textContent = item.description;
@@ -276,7 +277,16 @@ function renderDetail(){
   document.getElementById('dName').textContent = item.name;
   document.getElementById('dPrice').textContent = yen(item.price);
   document.getElementById('dDesc').textContent = item.description;
-  document.getElementById('dVideo').textContent = item.videoNote || '動画枠（モック）';
+  var box = document.getElementById('videoBox');
+  var vids = item.videos || [];
+  if (vids.length) {
+    box.innerHTML = vids.map(function(v){
+      return '<iframe src="'+v.previewUrl+'" style="width:100%;height:240px;border:0;border-radius:10px;background:#000;" loading="lazy" allowfullscreen title="商品動画"></iframe>';
+    }).join('');
+  } else {
+    box.innerHTML = '<span class="play">▶️</span><span id="dVideo"></span>';
+    document.getElementById('dVideo').textContent = item.videoNote || '動画枠（モック）';
+  }
   renderGallery();
 }
 function renderGallery(){
@@ -291,7 +301,7 @@ function renderGallery(){
   th.innerHTML = '';
   photos.forEach(function(ph, idx){
     var img = document.createElement('img');
-    img.src = ph.url; img.alt = ph.caption || '';
+    img.src = ph.thumb || ph.url; img.alt = ph.caption || ''; img.loading = 'lazy'; img.decoding = 'async';
     if (idx === state.photoIdx) img.className = 'sel';
     img.onclick = function(){ state.photoIdx = idx; renderGallery(); };
     th.appendChild(img);
@@ -366,14 +376,28 @@ function init(data){
   renderHome();
   show('home');
 }
-// GAS 上ではサーバー側データを取得。失敗時／GAS 外では同梱データで起動。
-if (typeof google !== 'undefined' && google.script && google.script.run) {
-  google.script.run
-    .withSuccessHandler(init)
-    .withFailureHandler(function(){ init(FALLBACK_DATA); })
-    .getMenuData();
-} else {
-  init(FALLBACK_DATA);
+// 起動順: ① HTML 埋め込み JSON（GAS の doGet が注入。最速・往復なし）
+//        ② google.script.run（埋め込みが無い場合）
+//        ③ 同梱サンプルデータ（GAS 外プレビュー用）
+function initFromEmbedded(){
+  var el = document.getElementById('menuJson');
+  if (!el) return false;
+  try {
+    var t = (el.textContent || '').trim();
+    if (t.charAt(0) !== '{') return false;
+    init(JSON.parse(t));
+    return true;
+  } catch (e) { return false; }
+}
+if (!initFromEmbedded()) {
+  if (typeof google !== 'undefined' && google.script && google.script.run) {
+    google.script.run
+      .withSuccessHandler(init)
+      .withFailureHandler(function(){ init(FALLBACK_DATA); })
+      .getMenuData();
+  } else {
+    init(FALLBACK_DATA);
+  }
 }
 </script>
 </body>

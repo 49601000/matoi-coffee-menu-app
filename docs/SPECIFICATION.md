@@ -69,7 +69,6 @@ GAS の Web アプリとして公開し、QR コードからスマホで開く�
 | price | 価格（円） |
 | description | 一言説明 |
 | folderName | Drive の商品フォルダ名（id と同名が基本） |
-| videoFileName | 動画ファイル名（空欄なら動画なし） |
 | sortOrder | 並び順 |
 | visible | 公開フラグ（TRUE のものだけ表示） |
 
@@ -82,15 +81,36 @@ Drive 構成:
 ```
 - フォルダ内の画像を名前順に並べたものが photos になる（枚数制限なし）
 - 写真の差し替え = ファイルの入れ替えだけ。シート・コードは触らない
-- 動画は videoFileName に一致するファイルを video として扱う
+- 動画はフォルダ内の video/* ファイルを全部 videos として扱う（本数制限なし、名前順）
+
+## Operation model（確定）
+- 運営はほぼ運営者 1 人。データのアップロード・更新は低頻度
+- 閲覧者は不特定多数の他人（Google ログインなしで閲覧できること）
+- よって「更新の即時反映」より「閲覧の速さ」を優先する設計にする
+
+## Performance design（閲覧主体・低頻度更新前提）
+1. **データを HTML に埋め込む**: `doGet()` がメニュー JSON をテンプレートに注入して返す。
+   フロントは `google.script.run` の往復なしで即描画（埋め込みが無い環境では従来どおり取得）
+2. **ScriptCache（最大 6 時間）**: 組み立て済み JSON をキャッシュし、閲覧リクエストでは
+   シート読込も Drive 走査も原則しない。低頻度更新なので 6 時間キャッシュでも実害は小さい
+3. **手動リフレッシュ**: 写真・シートを更新したら運営者が `refreshMenuCache()` を実行して即反映
+   （シートのカスタムメニュー「メニュー管理」からも実行可）。閲覧者側からキャッシュを
+   壊せる入口は置かない（Drive 走査の誘発＝クォータ攻撃を避ける）
+4. **画像は Google CDN 直配信**: ファイル ID から `drive.google.com/thumbnail?id=...&sz=`
+   で URL を組み立てる。一覧は `sz=w400` の小さいサムネイル＋ `loading="lazy"`、
+   詳細は `sz=w1200`。GAS が画像実体を中継しない（遅い・クォータを食うため）
+5. **動画は Drive プレビューの埋め込み**（`file/d/<id>/preview` を iframe、遅延読み込み）
 
 ## Production migration notes
 1. `Code.gs` の `CONFIG.SPREADSHEET_ID` / `CONFIG.DRIVE_ROOT_FOLDER_ID` に実 ID を入れる
-2. `getMenuData()` の中身を `getMenuDataFromSources_()`（スケッチあり）の実装に置き換える：
-   シート読み取り → visible 判定 → 商品ごとに Drive フォルダ走査 → photos / video を組み立て
-3. Drive 画像の表示方法は要検証（ファイル ID から表示用 URL を作る方式。共有設定「リンクを知っている全員」前提）
-4. GAS の実行時間・同時アクセスの上限に注意（メニュー閲覧用途なら通常は問題なし。写真点数が多い場合はサムネイル用に小さい画像も用意すると表示が速い）
-5. デプロイは「全員がアクセス可能」の Web アプリとして公開し、URL を QR コード化する
+2. `buildMenuData_()` の中身を `getMenuDataFromSources_()`（実装済み）に置き換える：
+   シート読み取り → visible 判定 → 商品ごとに Drive フォルダ走査 → photos / videos を組み立て
+   （シート列から videoFileName 列は廃止。動画はフォルダ内の video/* を全部拾う＝本数も任意）
+3. 写真・動画フォルダは「リンクを知っている全員が閲覧可」で共有する
+   （閲覧者は他人であり、画像は CDN から直接配信されるため）。新規ファイルはフォルダ共有を継承
+4. デプロイは executeAs = USER_DEPLOYING / access = ANYONE の Web アプリとして公開し、
+   URL を QR コード化する（`appsscript.json` 設定済み）
+5. 初回はエディタから `refreshMenuCache()` を 1 回実行してキャッシュを温める
 
 ## Out of scope
 - 注文・カート・決済・在庫管理
