@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <base target="_top">
-<title>メニュー | サンプルカフェ（モック）</title>
+<title>メニュー | MATOI COFFEE（モック）</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin:0; font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; background:#faf6ef; color:#2e2620; }
@@ -94,7 +94,7 @@
 <header>
   <div class="head-row">
     <button id="backBtn" type="button">← もどる</button>
-    <div class="shop">☕ サンプルカフェ <span style="font-weight:400;font-size:13px;">メニュー（モック）</span></div>
+    <div class="shop">☕ MATOI COFFEE <span style="font-weight:400;font-size:13px;">メニュー（モック）</span></div>
   </div>
   <div class="crumb" id="crumb"></div>
 </header>
@@ -150,38 +150,183 @@
 // GAS 外（ブラウザ単体プレビュー）でも動くよう、Code.gs と同じサンプルデータを同梱。
 // GAS 上では google.script.run.getMenuData() の戻り値が優先される。
 var FALLBACK_DATA = {
-  categories: [
-    { id:'drink', name:'ドリンク', emoji:'🥤', tagline:'写真で見るドリンクメニュー' },
-    { id:'food',  name:'フード',   emoji:'🍽️', tagline:'写真で見るフードメニュー' }
+  "categories": [
+    {
+      "id": "drink",
+      "name": "ドリンク",
+      "emoji": "🥤",
+      "tagline": "写真で見るドリンクメニュー"
+    },
+    {
+      "id": "food",
+      "name": "フード",
+      "emoji": "🍽️",
+      "tagline": "写真で見るフードメニュー"
+    }
   ],
-  items: [
-    { id:'drink-latte', category:'drink', name:'カフェラテ', price:550, description:'ミルクの泡の感じまで、写真でどうぞ。',
-      photos:[{url:'https://placehold.co/800x600/e8dcc8/5a4632?text=Cafe+Latte+1',caption:'カフェラテ（全体）'},{url:'https://placehold.co/800x600/d9c7a7/5a4632?text=Cafe+Latte+2',caption:'ラテアート寄り'},{url:'https://placehold.co/800x600/cbb489/5a4632?text=Cafe+Latte+3',caption:'カップ横から'}],
-      videoNote:'動画枠（モック）：本番ではミルクを注ぐ様子などの Drive 動画を差し込む' },
-    { id:'drink-iced-coffee', category:'drink', name:'アイスコーヒー', price:450, description:'氷の透明感とグラスの汗が売り。',
-      photos:[{url:'https://placehold.co/800x600/2f2a26/f2e9dc?text=Iced+Coffee+1',caption:'アイスコーヒー（全体）'},{url:'https://placehold.co/800x600/453b33/f2e9dc?text=Iced+Coffee+2',caption:'氷の寄り'}],
-      videoNote:'動画枠（モック）：本番では注ぐ様子の Drive 動画を差し込む' },
-    { id:'drink-matcha-latte', category:'drink', name:'抹茶ラテ', price:600, description:'緑のグラデーションが写真映えする一杯。',
-      photos:[{url:'https://placehold.co/800x600/7a9a5b/ffffff?text=Matcha+Latte+1',caption:'抹茶ラテ（全体）'},{url:'https://placehold.co/800x600/5d7f43/ffffff?text=Matcha+Latte+2',caption:'上から'},{url:'https://placehold.co/800x600/93b374/ffffff?text=Matcha+Latte+3',caption:'グラデーション寄り'}],
-      videoNote:'動画枠（モック）：本番では抹茶を点てる様子の Drive 動画を差し込む' },
-    { id:'drink-lemonade', category:'drink', name:'自家製レモネード', price:500, description:'輪切りレモン入り。季節で中身が変わります。',
-      photos:[{url:'https://placehold.co/800x600/f2d06b/5a4632?text=Lemonade+1',caption:'レモネード（全体）'},{url:'https://placehold.co/800x600/ecc94b/5a4632?text=Lemonade+2',caption:'レモンの寄り'}],
-      videoNote:'動画枠（モック）：本番では炭酸の泡の Drive 動画を差し込む' },
-    { id:'food-napolitan', category:'food', name:'ナポリタン', price:900, description:'湯気まで見てほしい、定番の一皿。',
-      photos:[{url:'https://placehold.co/800x600/c8552e/ffffff?text=Napolitan+1',caption:'ナポリタン（全体）'},{url:'https://placehold.co/800x600/a8431f/ffffff?text=Napolitan+2',caption:'麺の寄り'},{url:'https://placehold.co/800x600/e07a4a/ffffff?text=Napolitan+3',caption:'粉チーズがけ後'}],
-      videoNote:'動画枠（モック）：本番では湯気・チーズをかける様子の Drive 動画を差し込む' },
-    { id:'food-croissant-sand', category:'food', name:'クロワッサンサンド', price:750, description:'断面の層と具材を見せる商品。',
-      photos:[{url:'https://placehold.co/800x600/e0aa6e/5a4632?text=Croissant+Sand+1',caption:'クロワッサンサンド（全体）'},{url:'https://placehold.co/800x600/c98d4e/5a4632?text=Croissant+Sand+2',caption:'断面'}],
-      videoNote:'動画枠（モック）：本番では焼き上がりの Drive 動画を差し込む' },
-    { id:'food-curry', category:'food', name:'カレーライス', price:950, description:'ルーの照りと副菜の彩り。',
-      photos:[{url:'https://placehold.co/800x600/8a5a2b/ffffff?text=Curry+1',caption:'カレーライス（全体）'},{url:'https://placehold.co/800x600/6f451e/ffffff?text=Curry+2',caption:'ルーの寄り'},{url:'https://placehold.co/800x600/a9743a/ffffff?text=Curry+3',caption:'副菜側から'}],
-      videoNote:'動画枠（モック）：本番ではルーをかける様子の Drive 動画を差し込む' },
-    { id:'food-cheesecake', category:'food', name:'チーズケーキ', price:550, description:'切り分け面のなめらかさを見せる。',
-      photos:[{url:'https://placehold.co/800x600/f0e0b6/5a4632?text=Cheesecake+1',caption:'チーズケーキ（全体）'},{url:'https://placehold.co/800x600/e3cb8f/5a4632?text=Cheesecake+2',caption:'断面'}],
-      videoNote:'動画枠（モック）：本番ではカットする様子の Drive 動画を差し込む' },
-    { id:'food-pudding', category:'food', name:'プリン', price:450, description:'カラメルの垂れ具合がポイント。',
-      photos:[{url:'https://placehold.co/800x600/f7e08a/5a4632?text=Pudding+1',caption:'プリン（全体）'},{url:'https://placehold.co/800x600/efc95c/5a4632?text=Pudding+2',caption:'カラメル寄り'},{url:'https://placehold.co/800x600/fbe9a7/5a4632?text=Pudding+3',caption:'スプーン入れ'}],
-      videoNote:'動画枠（モック）：本番では型から出す様子の Drive 動画を差し込む' }
+  "items": [
+    {
+      "id": "drink-matoi-blend",
+      "category": "drink",
+      "name": "MATOIブレンド",
+      "price": 650,
+      "description": "ハンドドリップで淹れる、当店のブレンド。(HOT/ICE)",
+      "photos": [
+        {
+          "url": "https://placehold.co/800x600/3b2d23/f2e9dc?text=MATOI+Blend+1",
+          "caption": "MATOIブレンド（全体）"
+        },
+        {
+          "url": "https://placehold.co/800x600/5a4632/f2e9dc?text=MATOI+Blend+2",
+          "caption": "ドリップの様子"
+        }
+      ],
+      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+    },
+    {
+      "id": "drink-ethiopia",
+      "category": "drink",
+      "name": "エチオピア シダモ",
+      "price": 700,
+      "description": "(HOT/ICE)",
+      "photos": [
+        {
+          "url": "https://placehold.co/800x600/7a4a2b/ffffff?text=Ethiopia+1",
+          "caption": "エチオピア シダモ（全体）"
+        },
+        {
+          "url": "https://placehold.co/800x600/96613a/ffffff?text=Ethiopia+2",
+          "caption": "カップ寄り"
+        }
+      ],
+      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+    },
+    {
+      "id": "drink-guatemala",
+      "category": "drink",
+      "name": "グアテマラ",
+      "price": 700,
+      "description": "(HOT/ICE)",
+      "photos": [
+        {
+          "url": "https://placehold.co/800x600/4a5d3a/ffffff?text=Guatemala+1",
+          "caption": "グアテマラ（全体）"
+        },
+        {
+          "url": "https://placehold.co/800x600/5f7a4a/ffffff?text=Guatemala+2",
+          "caption": "カップ寄り"
+        }
+      ],
+      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+    },
+    {
+      "id": "drink-decaf",
+      "category": "drink",
+      "name": "デカフェ",
+      "price": 700,
+      "description": "(HOT/ICE)",
+      "photos": [
+        {
+          "url": "https://placehold.co/800x600/6b5d4f/ffffff?text=Decaf+1",
+          "caption": "デカフェ（全体）"
+        },
+        {
+          "url": "https://placehold.co/800x600/8a7a68/ffffff?text=Decaf+2",
+          "caption": "カップ寄り"
+        }
+      ],
+      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+    },
+    {
+      "id": "drink-latte",
+      "category": "drink",
+      "name": "カフェラテ",
+      "price": 650,
+      "description": "(HOT/ICE)",
+      "photos": [
+        {
+          "url": "https://placehold.co/800x600/e8dcc8/5a4632?text=Cafe+Latte+1",
+          "caption": "カフェラテ（全体）"
+        },
+        {
+          "url": "https://placehold.co/800x600/d9c7a7/5a4632?text=Cafe+Latte+2",
+          "caption": "ラテアート寄り"
+        }
+      ],
+      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+    },
+    {
+      "id": "drink-oat-latte",
+      "category": "drink",
+      "name": "オーツミルクラテ",
+      "price": 700,
+      "description": "(HOT/ICE)",
+      "photos": [
+        {
+          "url": "https://placehold.co/800x600/d9c7a7/5a4632?text=Oat+Latte+1",
+          "caption": "オーツミルクラテ（全体）"
+        },
+        {
+          "url": "https://placehold.co/800x600/cbb489/5a4632?text=Oat+Latte+2",
+          "caption": "カップ寄り"
+        }
+      ],
+      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+    },
+    {
+      "id": "drink-americano",
+      "category": "drink",
+      "name": "アメリカーノ",
+      "price": 550,
+      "description": "(HOT/ICE)",
+      "photos": [
+        {
+          "url": "https://placehold.co/800x600/2f2a26/f2e9dc?text=Americano+1",
+          "caption": "アメリカーノ（全体）"
+        },
+        {
+          "url": "https://placehold.co/800x600/453b33/f2e9dc?text=Americano+2",
+          "caption": "グラス寄り"
+        }
+      ],
+      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+    },
+    {
+      "id": "food-rice-bread",
+      "category": "food",
+      "name": "米粉パン",
+      "price": null,
+      "description": "全て手作りの、もっちもちの米粉パン。※種類・価格は Google ビジネスプロフィール参照で確定待ち（モック）",
+      "photos": [
+        {
+          "url": "https://placehold.co/800x600/e0aa6e/5a4632?text=Rice+Bread+1",
+          "caption": "米粉パン（全体）"
+        },
+        {
+          "url": "https://placehold.co/800x600/c98d4e/5a4632?text=Rice+Bread+2",
+          "caption": "断面"
+        }
+      ],
+      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+    },
+    {
+      "id": "food-cookie",
+      "category": "food",
+      "name": "クッキー",
+      "price": null,
+      "description": "サクサク素朴なクッキー。※価格は Google ビジネスプロフィール参照で確定待ち（モック）",
+      "photos": [
+        {
+          "url": "https://placehold.co/800x600/c98d4e/ffffff?text=Cookie+1",
+          "caption": "クッキー（全体）"
+        },
+        {
+          "url": "https://placehold.co/800x600/a8743a/ffffff?text=Cookie+2",
+          "caption": "寄り"
+        }
+      ],
+      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+    }
   ]
 };
 
@@ -266,7 +411,7 @@ function renderList(){
     b.innerHTML = '<img alt="" loading="lazy" decoding="async"><div><div class="name"></div><div class="price"></div><div class="desc"></div><div class="count">📷 写真 '+photos.length+' 枚'+(item.videos && item.videos.length ? '＋動画 '+item.videos.length+' 本' : '＋動画枠')+'</div></div>';
     b.querySelector('img').src = photos[0].thumb || photos[0].url;
     b.querySelector('.name').textContent = item.name;
-    b.querySelector('.price').textContent = yen(item.price);
+    b.querySelector('.price').textContent = (item.price != null ? yen(item.price) : '');
     b.querySelector('.desc').textContent = item.description;
     b.onclick = function(){ state.photoIdx = 0; go('detail', { itemId: item.id }); };
     wrap.appendChild(b);
@@ -275,7 +420,7 @@ function renderList(){
 function renderDetail(){
   var item = itemById(state.itemId);
   document.getElementById('dName').textContent = item.name;
-  document.getElementById('dPrice').textContent = yen(item.price);
+  document.getElementById('dPrice').textContent = (item.price != null ? yen(item.price) : '');
   document.getElementById('dDesc').textContent = item.description;
   var box = document.getElementById('videoBox');
   var vids = item.videos || [];

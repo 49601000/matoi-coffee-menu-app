@@ -9,8 +9,8 @@ GAS の Web アプリとして公開し、QR コードからスマホで開く�
 ## Intended users and environment
 - Intended user: 店舗の来客（閲覧者）／店側（写真・メニューの差し替え担当）
 - Runtime / platform: Google Apps Script（HtmlService）＋ スマホブラウザ
-- Data source(s): モックは `src/Code.gs` 内のサンプルデータ。本番はスプレッドシート＋Google Drive
-- Source of truth: 本番ではスプレッドシート（商品情報）と Drive フォルダ（写真・動画）
+- Data source(s): モックは `src/Code.gs` 内のサンプルデータ。本番は Google Drive のみ（シートは使わない）
+- Source of truth: Drive フォルダ「マトイコーヒー-menu-app」（ID: `1HUsX2x6ZbuGjgL7K-vAR31Ni3KDoVsc5`）の入れ子構造そのもの
 
 ## Required behavior
 
@@ -58,30 +58,28 @@ GAS の Web アプリとして公開し、QR コードからスマホで開く�
 }
 ```
 
-### 本番（移行先）
-スプレッドシート `menu` シートの列:
+### 本番（移行先）— Drive の入れ子構造（確定）
+データ置き場: Drive フォルダ「マトイコーヒー-menu-app」
+（ https://drive.google.com/drive/folders/1HUsX2x6ZbuGjgL7K-vAR31Ni3KDoVsc5 ）
 
-| 列 | 内容 |
-|---|---|
-| id | 商品 ID（例: drink-latte） |
-| category | drink / food |
-| name | 商品名 |
-| price | 価格（円） |
-| description | 一言説明 |
-| folderName | Drive の商品フォルダ名（id と同名が基本） |
-| sortOrder | 並び順 |
-| visible | 公開フラグ（TRUE のものだけ表示） |
+```
+マトイコーヒー-menu-app/            ← ルート（CONFIG.DRIVE_ROOT_FOLDER_ID 設定済み）
+ ├─ drink/                          ← カテゴリ（作成済み）
+ │   ├─ MATOIブレンド/              ← 商品フォルダ = 1 商品
+ │   │    01.jpg, 02.jpg, movie.mp4, meta.txt（任意）
+ │   └─ カフェラテ/ …
+ └─ food/                           ← カテゴリ（作成済み）
+     ├─ 米粉パン/ …
+     └─ クッキー/ …
+```
 
-Drive 構成:
-```
-メニュー写真（ルートフォルダ）
- ├─ drink-latte/  01.jpg, 02.jpg, 03.jpg, movie.mp4
- ├─ drink-iced-coffee/ …
- └─ food-napolitan/ …
-```
-- フォルダ内の画像を名前順に並べたものが photos になる（枚数制限なし）
-- 写真の差し替え = ファイルの入れ替えだけ。シート・コードは触らない
-- 動画はフォルダ内の video/* ファイルを全部 videos として扱う（本数制限なし、名前順）
+- 商品フォルダ名が表示名（先頭の `01_` 等の並び順プレフィックスは表示から外し、名前順に並べる）
+- フォルダ内の画像は全部 photos、動画は全部 videos（本数任意、名前順）
+- `meta.txt`（任意、key=value）で `name` / `price` / `description` を上書きできる。
+  無ければ価格なし・説明なしで表示する
+- 写真の差し替え・追加・削除 = フォルダ内のファイル操作だけ。コードは触らない
+- 中身の出典: ドリンクは note 記事（ https://note.com/matoicoffee/n/nbbac35ac0c7d ）の
+  メニュー一覧、フードはマトイコーヒーの Google ビジネスプロフィールを参照する
 
 ## Operation model（確定）
 - 運営はほぼ運営者 1 人。データのアップロード・更新は低頻度
@@ -92,9 +90,8 @@ Drive 構成:
 1. **データを HTML に埋め込む**: `doGet()` がメニュー JSON をテンプレートに注入して返す。
    フロントは `google.script.run` の往復なしで即描画（埋め込みが無い環境では従来どおり取得）
 2. **ScriptCache（最大 6 時間）**: 組み立て済み JSON をキャッシュし、閲覧リクエストでは
-   シート読込も Drive 走査も原則しない。低頻度更新なので 6 時間キャッシュでも実害は小さい
-3. **手動リフレッシュ**: 写真・シートを更新したら運営者が `refreshMenuCache()` を実行して即反映
-   （シートのカスタムメニュー「メニュー管理」からも実行可）。閲覧者側からキャッシュを
+   Drive 走査も原則しない。低頻度更新なので 6 時間キャッシュでも実害は小さい
+3. **手動リフレッシュ**: 写真・フォルダを更新したら運営者が `refreshMenuCache()` を実行して即反映。閲覧者側からキャッシュを
    壊せる入口は置かない（Drive 走査の誘発＝クォータ攻撃を避ける）
 4. **画像は Google CDN 直配信**: ファイル ID から `drive.google.com/thumbnail?id=...&sz=`
    で URL を組み立てる。一覧は `sz=w400` の小さいサムネイル＋ `loading="lazy"`、
@@ -102,10 +99,10 @@ Drive 構成:
 5. **動画は Drive プレビューの埋め込み**（`file/d/<id>/preview` を iframe、遅延読み込み）
 
 ## Production migration notes
-1. `Code.gs` の `CONFIG.SPREADSHEET_ID` / `CONFIG.DRIVE_ROOT_FOLDER_ID` に実 ID を入れる
+1. ~~`CONFIG` への実 ID 設定~~ 完了: ルートフォルダ ID は設定済み
 2. `buildMenuData_()` の中身を `getMenuDataFromSources_()`（実装済み）に置き換える：
-   シート読み取り → visible 判定 → 商品ごとに Drive フォルダ走査 → photos / videos を組み立て
-   （シート列から videoFileName 列は廃止。動画はフォルダ内の video/* を全部拾う＝本数も任意）
+   ルート → drink/food フォルダ → 商品フォルダを走査し、meta.txt があれば読み、
+   photos / videos を組み立てる（画像・動画とも本数任意）
 3. 写真・動画フォルダは「リンクを知っている全員が閲覧可」で共有する
    （閲覧者は他人であり、画像は CDN から直接配信されるため）。新規ファイルはフォルダ共有を継承
 4. デプロイは executeAs = USER_DEPLOYING / access = ANYONE の Web アプリとして公開し、
