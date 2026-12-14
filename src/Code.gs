@@ -28,8 +28,8 @@
 var CONFIG = {
 // データ置き場（確定）: Drive フォルダ「マトイコーヒー-menu-app」
 // 構造は閲覧の入れ子そのまま:
-//   ルート / drink / 商品フォルダ / 写真・動画 (+ 任意で meta.txt)
-//   ルート / food  / 商品フォルダ / 写真・動画 (+ 任意で meta.txt)
+//   ルート / drink / 商品フォルダ / 写真・動画 (+任意でテキストファイル)
+//   ルート / food  / 商品フォルダ / 写真・動画 (+任意でテキストファイル)
 // スプレッドシートは使わない（Drive のみで完結させる）。
 DRIVE_ROOT_FOLDER_ID: '1HUsX2x6ZbuGjgL7K-vAR31Ni3KDoVsc5',
 APP_TITLE: 'メニュー | MATOI COFFEE（モック）'
@@ -116,14 +116,15 @@ SpreadsheetApp.getUi()
 *
 * 構造（閲覧の入れ子そのまま）:
 *   ルートフォルダ（CONFIG.DRIVE_ROOT_FOLDER_ID）
-*    ├─ drink/  商品フォルダ/  01.jpg, 02.jpg, movie.mp4, meta.txt(任意)
+*    ├─ drink/  商品フォルダ/  01.jpg, 02.jpg, movie.mp4, テキストファイル(任意)
 *    └─ food/   商品フォルダ/  …
 *
 * - カテゴリフォルダ名は drink / food（ドリンク / フード でも可）
-* - 商品フォルダが 1 商品。フォルダ名が表示名（先頭の「01_」等の
-*   並び順プレフィックスは表示から外す）
-* - フォルダ内の画像は全部 photos、動画は全部 videos（本数任意、名前順）
-* - meta.txt（任意、key=value 形式）で上書きできる:
+* - 商品フォルダが 1 商品。表示名はフォルダ名そのまま
+* - ファイル名は無視する。種別は mimeType で判定し、並びは
+*   作成日時 → ファイル ID で決定的に決める（ID で一意に取得）
+* - フォルダ内の画像は全部 photos、動画は全部 videos（本数任意）
+* - テキストファイル（任意、中身が key=value 形式）で上書きできる:
 *     name=カフェラテ
 *     price=650
 *     description=説明文
@@ -142,7 +143,12 @@ if (!catId) continue;
 var itemFolders = [];
 var iit = catFolder.getFolders();
 while (iit.hasNext()) itemFolders.push(iit.next());
-itemFolders.sort(function(a, b) { return a.getName() < b.getName() ? -1 : 1; });
+// ファイル名・フォルダ名の文字列では並べない（名前は無視する方針）。
+// 並びは作成日時 → ID の順で決定的に決める。
+itemFolders.sort(function(a, b) {
+var d = a.getDateCreated().getTime() - b.getDateCreated().getTime();
+return d !== 0 ? d : (a.getId() < b.getId() ? -1 : 1);
+});
 itemFolders.forEach(function(folder, idx) {
 items.push(buildItemFromFolder_(folder, catId, idx));
 });
@@ -151,11 +157,11 @@ return { categories: SAMPLE_MENU.categories, items: items };
 }
 
 function buildItemFromFolder_(folder, catId, idx) {
-var rawName = folder.getName();
+// 商品 ID はフォルダ ID（Drive 内で一意）。名前やファイル名には依存しない。
 var item = {
-id: catId + '-' + rawName,
+id: folder.getId(),
 category: catId,
-name: rawName.replace(/^\d+[_\- ]/, ''),
+name: folder.getName(),
 price: null,
 description: '',
 photos: [], videos: [], sortOrder: idx
@@ -163,11 +169,17 @@ photos: [], videos: [], sortOrder: idx
 var files = [];
 var fit = folder.getFiles();
 while (fit.hasNext()) files.push(fit.next());
-files.sort(function(a, b) { return a.getName() < b.getName() ? -1 : 1; });
+// ファイル名は無視する。並びは作成日時 → ファイル ID で決定的に決める。
+files.sort(function(x, y) {
+var d = x.getDateCreated().getTime() - y.getDateCreated().getTime();
+return d !== 0 ? d : (x.getId() < y.getId() ? -1 : 1);
+});
 files.forEach(function(file) {
 var mime = file.getMimeType();
 var fid = file.getId();
-if (file.getName() === 'meta.txt') {
+if (mime === 'text/plain') {
+// テキストファイルは名前でなく中身でメタデータとして読む（key=value）。
+// name= / price= / description= があれば表示名などを上書きする。
 var text = file.getBlob().getDataAsString('UTF-8');
 text.split(/\r?\n/).forEach(function(line) {
 var m = line.match(/^\s*(name|price|description)\s*=\s*(.+)\s*$/);
@@ -180,12 +192,12 @@ item.photos.push({
 fileId: fid,
 url: 'https://drive.google.com/thumbnail?id=' + fid + '&sz=w1200',
 thumb: 'https://drive.google.com/thumbnail?id=' + fid + '&sz=w400',
-caption: file.getName().replace(/^\d+[_-]/, '').replace(/\.[^.]+$/, '')
+caption: ''
 });
 } else if (mime.indexOf('video/') === 0) {
 item.videos.push({
 fileId: fid,
-name: file.getName(),
+name: '',
 previewUrl: 'https://drive.google.com/file/d/' + fid + '/preview'
 });
 }
