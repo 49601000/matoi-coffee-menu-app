@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "note": "メニューの文言（品名・値段・一言）はこの1ファイルで管理する。キーは商品フォルダ名。文言を直したら GAS で refreshMenuCache() を実行して反映。",
+  "items": {
+    "MATOIブレンド": {
+      "price": 650,
+      "ja": {
+        "name": "MATOIブレンド",
+        "desc": "ハンドドリップで淹れる、当店のブレンド。(HOT/ICE)"
+      },
+      "en": {
+        "name": "MATOI Blend",
+        "desc": "Our house blend, hand-dripped. (HOT/ICED)"
+      }
+    },
+    "エチオピア シダモ": {
+      "price": 700,
+      "ja": {
+        "name": "エチオピア シダモ",
+        "desc": "(HOT/ICE)"
+      },
+      "en": {
+        "name": "Ethiopia Sidamo",
+        "desc": "(HOT/ICED)"
+      }
+    },
+    "グアテマラ": {
+      "price": 700,
+      "ja": {
+        "name": "グアテマラ",
+        "desc": "(HOT/ICE)"
+      },
+      "en": {
+        "name": "Guatemala",
+        "desc": "(HOT/ICED)"
+      }
+    },
+    "デカフェ": {
+      "price": 700,
+      "ja": {
+        "name": "デカフェ",
+        "desc": "(HOT/ICE)"
+      },
+      "en": {
+        "name": "Decaf",
+        "desc": "(HOT/ICED)"
+      }
+    },
+    "カフェラテ": {
+      "price": 650,
+      "ja": {
+        "name": "カフェラテ",
+        "desc": "(HOT/ICE)"
+      },
+      "en": {
+        "name": "Café Latte",
+        "desc": "(HOT/ICED)"
+      }
+    },
+    "オーツミルクラテ": {
+      "price": 700,
+      "ja": {
+        "name": "オーツミルクラテ",
+        "desc": "(HOT/ICE)"
+      },
+      "en": {
+        "name": "Oat Milk Latte",
+        "desc": "(HOT/ICED)"
+      }
+    },
+    "アメリカーノ": {
+      "price": 550,
+      "ja": {
+        "name": "アメリカーノ",
+        "desc": "(HOT/ICE)"
+      },
+      "en": {
+        "name": "Americano",
+        "desc": "(HOT/ICED)"
+      }
+    },
+    "スコーン": {
+      "price": null,
+      "ja": {
+        "name": "スコーン",
+        "desc": "Google ビジネスプロフィールの提供メニューより。※価格は未確定"
+      },
+      "en": {
+        "name": "Scone",
+        "desc": "From the Google Business Profile menu. Price TBD."
+      }
+    },
+    "米粉のピザパン": {
+      "price": null,
+      "ja": {
+        "name": "米粉のピザパン",
+        "desc": "Google ビジネスプロフィールの提供メニューより。※価格は未確定"
+      },
+      "en": {
+        "name": "Rice Flour Pizza Bread",
+        "desc": "From the Google Business Profile menu. Price TBD."
+      }
+    },
+    "グラタンパン": {
+      "price": null,
+      "ja": {
+        "name": "グラタンパン",
+        "desc": "Google ビジネスプロフィールの提供メニューより。※価格は未確定"
+      },
+      "en": {
+        "name": "Gratin Bread",
+        "desc": "From the Google Business Profile menu. Price TBD."
+      }
+    },
+    "シナモンアップル米粉パン": {
+      "price": null,
+      "ja": {
+        "name": "シナモンアップル米粉パン",
+        "desc": "Google ビジネスプロフィールの提供メニューより。※価格は未確定"
+      },
+      "en": {
+        "name": "Cinnamon Apple Rice Flour Bread",
+        "desc": "From the Google Business Profile menu. Price TBD."
+      }
+    },
+    "米粉マフィン": {
+      "price": null,
+      "ja": {
+        "name": "米粉マフィン",
+        "desc": "Google ビジネスプロフィールの提供メニューより。※価格は未確定"
+      },
+      "en": {
+        "name": "Rice Flour Muffin",
+        "desc": "From the Google Business Profile menu. Price TBD."
+      }
+    }
+  }
+}

@@ -12,6 +12,7 @@
   .head-row { display:flex; align-items:center; gap:10px; max-width:720px; margin:0 auto; }
   #backBtn { background:#fff; color:#3b2d23; border:0; border-radius:999px; padding:8px 14px; font-size:15px; cursor:pointer; min-width:86px; min-height:44px; touch-action:manipulation; }
   #backBtn:disabled { opacity:.35; cursor:default; }
+  #langBtn { margin-left:auto; background:transparent; color:#ffd98a; border:1px solid #ffd98a; border-radius:999px; padding:8px 16px; min-height:44px; font-size:14px; font-weight:700; cursor:pointer; touch-action:manipulation; }
   .shop { font-weight:700; font-size:17px; }
   .crumb { max-width:720px; margin:6px auto 0; font-size:13px; opacity:.9; }
   .crumb a { color:#ffd98a; cursor:pointer; text-decoration:underline; padding:6px 2px; display:inline-block; }
@@ -95,6 +96,7 @@
   <div class="head-row">
     <button id="backBtn" type="button">← もどる</button>
     <div class="shop">☕ MATOI COFFEE <span style="font-weight:400;font-size:13px;">メニュー（モック）</span></div>
+    <button id="langBtn" type="button" aria-label="Language / 言語">EN</button>
   </div>
   <div class="crumb" id="crumb"></div>
 </header>
@@ -102,8 +104,8 @@
 <main>
   <!-- トップ -->
   <section id="view-home" class="view active">
-    <h1>メニュー</h1>
-    <p class="sub">注文ではなく、写真や動画で見てもらうためのメニューです。カテゴリを選んでください。</p>
+    <h1 id="homeTitle">メニュー</h1>
+    <p class="sub" id="homeSub">注文ではなく、写真や動画で見てもらうためのメニューです。カテゴリを選んでください。</p>
     <div class="cat-grid" id="catGrid"></div>
   </section>
 
@@ -132,8 +134,8 @@
     <div class="video-box" id="videoBox"><span class="play">▶️</span><span id="dVideo"></span></div>
 
     <details class="replace">
-      <summary>店側用：写真を差し替える（モック）</summary>
-      <p>この端末の写真で、その場で差し替え・追加を試せます（保存はされません）。本番では Drive の商品フォルダのファイルを入れ替えるだけで差し替わります。</p>
+      <summary id="replaceSummary">店側用：写真を差し替える（モック）</summary>
+      <p id="replaceNote">この端末の写真で、その場で差し替え・追加を試せます（保存はされません）。本番では Drive の商品フォルダのファイルを入れ替えるだけで差し替わります。</p>
       <button type="button" id="btnReplace">今の写真を差し替え</button>
       <button type="button" id="btnAdd" class="secondary">写真を追加</button>
       <button type="button" id="btnReset" class="secondary">元に戻す</button>
@@ -143,7 +145,7 @@
   </section>
 </main>
 
-<footer>モック版：データはサンプルです。注文機能はありません。</footer>
+<footer id="footerText">モック版：データはサンプルです。注文機能はありません。</footer>
 
 <script type="application/json" id="menuJson"><?!= menuJson ?></script>
 <script>
@@ -153,24 +155,42 @@ var FALLBACK_DATA = {
   "categories": [
     {
       "id": "drink",
-      "name": "ドリンク",
+      "name": {
+        "ja": "ドリンク",
+        "en": "Drinks"
+      },
       "emoji": "🥤",
-      "tagline": "写真で見るドリンクメニュー"
+      "tagline": {
+        "ja": "写真で見るドリンクメニュー",
+        "en": "Drinks menu in photos"
+      }
     },
     {
       "id": "food",
-      "name": "フード",
+      "name": {
+        "ja": "フード",
+        "en": "Food"
+      },
       "emoji": "🍽️",
-      "tagline": "写真で見るフードメニュー"
+      "tagline": {
+        "ja": "写真で見るフードメニュー",
+        "en": "Food menu in photos"
+      }
     }
   ],
   "items": [
     {
       "id": "drink-matoi-blend",
       "category": "drink",
-      "name": "MATOIブレンド",
+      "name": {
+        "ja": "MATOIブレンド",
+        "en": "MATOI Blend"
+      },
       "price": 650,
-      "description": "ハンドドリップで淹れる、当店のブレンド。(HOT/ICE)",
+      "description": {
+        "ja": "ハンドドリップで淹れる、当店のブレンド。(HOT/ICE)",
+        "en": "Our house blend, hand-dripped. (HOT/ICED)"
+      },
       "photos": [
         {
           "url": "https://placehold.co/800x600/3b2d23/f2e9dc?text=MATOI+Blend+1",
@@ -181,14 +201,23 @@ var FALLBACK_DATA = {
           "caption": "ドリップの様子"
         }
       ],
-      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+      "videoNote": {
+        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
+        "en": "Video (mock): a Drive video will be embedded here in production."
+      }
     },
     {
       "id": "drink-ethiopia",
       "category": "drink",
-      "name": "エチオピア シダモ",
+      "name": {
+        "ja": "エチオピア シダモ",
+        "en": "Ethiopia Sidamo"
+      },
       "price": 700,
-      "description": "(HOT/ICE)",
+      "description": {
+        "ja": "(HOT/ICE)",
+        "en": "(HOT/ICED)"
+      },
       "photos": [
         {
           "url": "https://placehold.co/800x600/7a4a2b/ffffff?text=Ethiopia+1",
@@ -199,14 +228,23 @@ var FALLBACK_DATA = {
           "caption": "カップ寄り"
         }
       ],
-      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+      "videoNote": {
+        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
+        "en": "Video (mock): a Drive video will be embedded here in production."
+      }
     },
     {
       "id": "drink-guatemala",
       "category": "drink",
-      "name": "グアテマラ",
+      "name": {
+        "ja": "グアテマラ",
+        "en": "Guatemala"
+      },
       "price": 700,
-      "description": "(HOT/ICE)",
+      "description": {
+        "ja": "(HOT/ICE)",
+        "en": "(HOT/ICED)"
+      },
       "photos": [
         {
           "url": "https://placehold.co/800x600/4a5d3a/ffffff?text=Guatemala+1",
@@ -217,14 +255,23 @@ var FALLBACK_DATA = {
           "caption": "カップ寄り"
         }
       ],
-      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+      "videoNote": {
+        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
+        "en": "Video (mock): a Drive video will be embedded here in production."
+      }
     },
     {
       "id": "drink-decaf",
       "category": "drink",
-      "name": "デカフェ",
+      "name": {
+        "ja": "デカフェ",
+        "en": "Decaf"
+      },
       "price": 700,
-      "description": "(HOT/ICE)",
+      "description": {
+        "ja": "(HOT/ICE)",
+        "en": "(HOT/ICED)"
+      },
       "photos": [
         {
           "url": "https://placehold.co/800x600/6b5d4f/ffffff?text=Decaf+1",
@@ -235,14 +282,23 @@ var FALLBACK_DATA = {
           "caption": "カップ寄り"
         }
       ],
-      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+      "videoNote": {
+        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
+        "en": "Video (mock): a Drive video will be embedded here in production."
+      }
     },
     {
       "id": "drink-latte",
       "category": "drink",
-      "name": "カフェラテ",
+      "name": {
+        "ja": "カフェラテ",
+        "en": "Café Latte"
+      },
       "price": 650,
-      "description": "(HOT/ICE)",
+      "description": {
+        "ja": "(HOT/ICE)",
+        "en": "(HOT/ICED)"
+      },
       "photos": [
         {
           "url": "https://placehold.co/800x600/e8dcc8/5a4632?text=Cafe+Latte+1",
@@ -253,14 +309,23 @@ var FALLBACK_DATA = {
           "caption": "ラテアート寄り"
         }
       ],
-      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+      "videoNote": {
+        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
+        "en": "Video (mock): a Drive video will be embedded here in production."
+      }
     },
     {
       "id": "drink-oat-latte",
       "category": "drink",
-      "name": "オーツミルクラテ",
+      "name": {
+        "ja": "オーツミルクラテ",
+        "en": "Oat Milk Latte"
+      },
       "price": 700,
-      "description": "(HOT/ICE)",
+      "description": {
+        "ja": "(HOT/ICE)",
+        "en": "(HOT/ICED)"
+      },
       "photos": [
         {
           "url": "https://placehold.co/800x600/d9c7a7/5a4632?text=Oat+Latte+1",
@@ -271,14 +336,23 @@ var FALLBACK_DATA = {
           "caption": "カップ寄り"
         }
       ],
-      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+      "videoNote": {
+        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
+        "en": "Video (mock): a Drive video will be embedded here in production."
+      }
     },
     {
       "id": "drink-americano",
       "category": "drink",
-      "name": "アメリカーノ",
+      "name": {
+        "ja": "アメリカーノ",
+        "en": "Americano"
+      },
       "price": 550,
-      "description": "(HOT/ICE)",
+      "description": {
+        "ja": "(HOT/ICE)",
+        "en": "(HOT/ICED)"
+      },
       "photos": [
         {
           "url": "https://placehold.co/800x600/2f2a26/f2e9dc?text=Americano+1",
@@ -289,14 +363,23 @@ var FALLBACK_DATA = {
           "caption": "グラス寄り"
         }
       ],
-      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+      "videoNote": {
+        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
+        "en": "Video (mock): a Drive video will be embedded here in production."
+      }
     },
     {
       "id": "food-scone",
       "category": "food",
-      "name": "スコーン",
+      "name": {
+        "ja": "スコーン",
+        "en": "Scone"
+      },
       "price": null,
-      "description": "Google ビジネスプロフィールの提供メニューより。※価格は未確定（モック）",
+      "description": {
+        "ja": "Google ビジネスプロフィールの提供メニューより。※価格は未確定（モック）",
+        "en": "From the Google Business Profile menu. Price TBD."
+      },
       "photos": [
         {
           "url": "https://placehold.co/800x600/e0aa6e/5a4632?text=Scone+1",
@@ -307,14 +390,23 @@ var FALLBACK_DATA = {
           "caption": "寄り"
         }
       ],
-      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+      "videoNote": {
+        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
+        "en": "Video (mock): a Drive video will be embedded here in production."
+      }
     },
     {
       "id": "food-pizza-bread",
       "category": "food",
-      "name": "米粉のピザパン",
+      "name": {
+        "ja": "米粉のピザパン",
+        "en": "Rice Flour Pizza Bread"
+      },
       "price": null,
-      "description": "Google ビジネスプロフィールの提供メニューより。※価格は未確定（モック）",
+      "description": {
+        "ja": "Google ビジネスプロフィールの提供メニューより。※価格は未確定（モック）",
+        "en": "From the Google Business Profile menu. Price TBD."
+      },
       "photos": [
         {
           "url": "https://placehold.co/800x600/c8552e/ffffff?text=Pizza+Bread+1",
@@ -325,14 +417,23 @@ var FALLBACK_DATA = {
           "caption": "寄り"
         }
       ],
-      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+      "videoNote": {
+        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
+        "en": "Video (mock): a Drive video will be embedded here in production."
+      }
     },
     {
       "id": "food-gratin-bread",
       "category": "food",
-      "name": "グラタンパン",
+      "name": {
+        "ja": "グラタンパン",
+        "en": "Gratin Bread"
+      },
       "price": null,
-      "description": "Google ビジネスプロフィールの提供メニューより。※価格は未確定（モック）",
+      "description": {
+        "ja": "Google ビジネスプロフィールの提供メニューより。※価格は未確定（モック）",
+        "en": "From the Google Business Profile menu. Price TBD."
+      },
       "photos": [
         {
           "url": "https://placehold.co/800x600/f0e0b6/5a4632?text=Gratin+Bread+1",
@@ -343,14 +444,23 @@ var FALLBACK_DATA = {
           "caption": "断面"
         }
       ],
-      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+      "videoNote": {
+        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
+        "en": "Video (mock): a Drive video will be embedded here in production."
+      }
     },
     {
       "id": "food-cinnamon-apple",
       "category": "food",
-      "name": "シナモンアップル米粉パン",
+      "name": {
+        "ja": "シナモンアップル米粉パン",
+        "en": "Cinnamon Apple Rice Flour Bread"
+      },
       "price": null,
-      "description": "Google ビジネスプロフィールの提供メニューより。※価格は未確定（モック）",
+      "description": {
+        "ja": "Google ビジネスプロフィールの提供メニューより。※価格は未確定（モック）",
+        "en": "From the Google Business Profile menu. Price TBD."
+      },
       "photos": [
         {
           "url": "https://placehold.co/800x600/a8431f/ffffff?text=Cinnamon+Apple+1",
@@ -361,14 +471,23 @@ var FALLBACK_DATA = {
           "caption": "寄り"
         }
       ],
-      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+      "videoNote": {
+        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
+        "en": "Video (mock): a Drive video will be embedded here in production."
+      }
     },
     {
       "id": "food-rice-muffin",
       "category": "food",
-      "name": "米粉マフィン",
+      "name": {
+        "ja": "米粉マフィン",
+        "en": "Rice Flour Muffin"
+      },
       "price": null,
-      "description": "Google ビジネスプロフィールの提供メニューより。※価格は未確定（モック）",
+      "description": {
+        "ja": "Google ビジネスプロフィールの提供メニューより。※価格は未確定（モック）",
+        "en": "From the Google Business Profile menu. Price TBD."
+      },
       "photos": [
         {
           "url": "https://placehold.co/800x600/d9c7a7/5a4632?text=Rice+Muffin+1",
@@ -379,13 +498,37 @@ var FALLBACK_DATA = {
           "caption": "寄り"
         }
       ],
-      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+      "videoNote": {
+        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
+        "en": "Video (mock): a Drive video will be embedded here in production."
+      }
     }
   ]
 };
 
 var DATA = null;
-var state = { screen:'home', category:null, itemId:null, photoIdx:0, stack:[] };
+var L = {
+  ja: { back:'← もどる', top:'トップ', menu:'メニュー',
+    homeSub:'注文ではなく、写真や動画で見てもらうためのメニューです。カテゴリを選んでください。',
+    listSubSuffix:'気になる商品をタップすると写真が大きく見られます。',
+    replaceSummary:'店側用：写真を差し替える（モック）',
+    replaceNote:'この端末の写真で、その場で差し替え・追加を試せます（保存はされません）。本番では Drive の商品フォルダのファイルを入れ替えるだけで差し替わります。',
+    btnReplace:'今の写真を差し替え', btnAdd:'写真を追加', btnReset:'元に戻す',
+    footer:'モック版：データはサンプルです。注文機能はありません。',
+    replacedCap:'差し替え写真（モック）', addedCap:'追加写真（モック）' },
+  en: { back:'← Back', top:'Top', menu:'Menu',
+    homeSub:'A menu to browse with photos and videos — not for ordering. Pick a category.',
+    listSubSuffix:'Tap an item to see its photos up close.',
+    replaceSummary:'Staff: replace photos (mock)',
+    replaceNote:'Try replacing or adding photos from this device (nothing is saved). In production, swapping files in the Drive item folder is all it takes.',
+    btnReplace:'Replace current photo', btnAdd:'Add photos', btnReset:'Reset',
+    footer:'Mock version: sample data. No ordering.',
+    replacedCap:'Replaced photo (mock)', addedCap:'Added photo (mock)' }
+};
+function savedLang(){ try { return localStorage.getItem('menu-lang') || 'ja'; } catch (e) { return 'ja'; } }
+function T(k){ return L[state.lang][k]; }
+function txt(v){ if (v == null) return ''; if (typeof v === 'string') return v; return v[state.lang] || v.ja || v.en || ''; }
+var state = { screen:'home', category:null, itemId:null, photoIdx:0, stack:[], lang: savedLang() };
 // 差し替えデモ用：itemId -> 作業コピー（元データは書き換えない）
 var photoOverrides = {};
 
@@ -425,14 +568,14 @@ function goBack(){
 }
 function renderCrumb(){
   var el = document.getElementById('crumb');
-  var parts = ['<a id="crumbHome">トップ</a>'];
+  var parts = ['<a id="crumbHome">' + T('top') + '</a>'];
   if (state.screen==='list' || state.screen==='detail') {
     var c = catById(state.category);
-    if (c) parts.push(state.screen==='list' ? c.name : '<a id="crumbCat">'+c.name+'</a>');
+    if (c) parts.push(state.screen==='list' ? txt(c.name) : '<a id="crumbCat">'+txt(c.name)+'</a>');
   }
   if (state.screen==='detail') {
     var it = itemById(state.itemId);
-    if (it) parts.push(it.name);
+    if (it) parts.push(txt(it.name));
   }
   el.innerHTML = parts.join(' &gt; ');
   document.getElementById('crumbHome').onclick = goHome;
@@ -447,15 +590,15 @@ function renderHome(){
     var n = DATA.items.filter(function(i){return i.category===c.id;}).length;
     var b = document.createElement('button');
     b.className = 'cat-card'; b.type = 'button';
-    b.innerHTML = '<span class="emoji">'+c.emoji+'</span>'+c.name+'<small>'+c.tagline+'（'+n+'品）</small>';
+    b.innerHTML = '<span class="emoji">'+c.emoji+'</span>'+txt(c.name)+'<small>'+txt(c.tagline)+(state.lang==='ja' ? '（'+n+'品）' : ' ('+n+' items)')+'</small>';
     b.onclick = function(){ go('list', { category: c.id }); };
     grid.appendChild(b);
   });
 }
 function renderList(){
   var c = catById(state.category);
-  document.getElementById('listTitle').textContent = c.name;
-  document.getElementById('listSub').textContent = c.tagline + '。気になる商品をタップすると写真が大きく見られます。';
+  document.getElementById('listTitle').textContent = txt(c.name);
+  document.getElementById('listSub').textContent = txt(c.tagline) + (state.lang==='ja' ? '。' : '. ') + T('listSubSuffix');
   var wrap = document.getElementById('itemList');
   wrap.innerHTML = '';
   DATA.items.filter(function(i){return i.category===c.id;}).forEach(function(item){
@@ -464,18 +607,18 @@ function renderList(){
     b.className = 'item-card'; b.type = 'button';
     b.innerHTML = '<img alt="" loading="lazy" decoding="async"><div><div class="name"></div><div class="price"></div><div class="desc"></div><div class="count">📷 写真 '+photos.length+' 枚'+(item.videos && item.videos.length ? '＋動画 '+item.videos.length+' 本' : '＋動画枠')+'</div></div>';
     b.querySelector('img').src = photos[0].thumb || photos[0].url;
-    b.querySelector('.name').textContent = item.name;
+    b.querySelector('.name').textContent = txt(item.name);
     b.querySelector('.price').textContent = (item.price != null ? yen(item.price) : '');
-    b.querySelector('.desc').textContent = item.description;
+    b.querySelector('.desc').textContent = txt(item.description);
     b.onclick = function(){ state.photoIdx = 0; go('detail', { itemId: item.id }); };
     wrap.appendChild(b);
   });
 }
 function renderDetail(){
   var item = itemById(state.itemId);
-  document.getElementById('dName').textContent = item.name;
+  document.getElementById('dName').textContent = txt(item.name);
   document.getElementById('dPrice').textContent = (item.price != null ? yen(item.price) : '');
-  document.getElementById('dDesc').textContent = item.description;
+  document.getElementById('dDesc').textContent = txt(item.description);
   var box = document.getElementById('videoBox');
   var vids = item.videos || [];
   if (vids.length) {
@@ -484,7 +627,7 @@ function renderDetail(){
     }).join('');
   } else {
     box.innerHTML = '<span class="play">▶️</span><span id="dVideo"></span>';
-    document.getElementById('dVideo').textContent = item.videoNote || '動画枠（モック）';
+    document.getElementById('dVideo').textContent = txt(item.videoNote) || '動画枠（モック）';
   }
   renderGallery();
 }
@@ -533,7 +676,7 @@ document.getElementById('fileReplace').onchange = function(e){
   var f = e.target.files[0]; if (!f) return;
   readAsDataUrl(f, function(url){
     var arr = ensureOverride(itemById(state.itemId));
-    arr[state.photoIdx] = { url:url, caption:'差し替え写真（モック）' };
+    arr[state.photoIdx] = { url:url, caption:T('replacedCap') };
     renderGallery(); e.target.value = '';
   });
 };
@@ -543,7 +686,7 @@ document.getElementById('fileAdd').onchange = function(e){
   var done = 0;
   files.forEach(function(f){
     readAsDataUrl(f, function(url){
-      arr.push({ url:url, caption:'追加写真（モック）' });
+      arr.push({ url:url, caption:T('addedCap') });
       if (++done === files.length) { state.photoIdx = arr.length - 1; renderGallery(); }
     });
   });
@@ -570,9 +713,30 @@ document.addEventListener('keydown', function(e){
   }, {passive:true});
 })();
 
+function applyLang(){
+  document.getElementById('backBtn').textContent = T('back');
+  document.getElementById('langBtn').textContent = (state.lang === 'ja' ? 'EN' : 'JP');
+  document.getElementById('homeTitle').textContent = T('menu');
+  document.getElementById('homeSub').textContent = T('homeSub');
+  document.getElementById('footerText').textContent = T('footer');
+  document.getElementById('replaceSummary').textContent = T('replaceSummary');
+  document.getElementById('replaceNote').textContent = T('replaceNote');
+  document.getElementById('btnReplace').textContent = T('btnReplace');
+  document.getElementById('btnAdd').textContent = T('btnAdd');
+  document.getElementById('btnReset').textContent = T('btnReset');
+  renderHome();
+  if (state.screen === 'list') renderList();
+  if (state.screen === 'detail') renderDetail();
+  renderCrumb();
+}
+document.getElementById('langBtn').onclick = function(){
+  state.lang = (state.lang === 'ja' ? 'en' : 'ja');
+  try { localStorage.setItem('menu-lang', state.lang); } catch (e) {}
+  applyLang();
+};
 function init(data){
   DATA = data;
-  renderHome();
+  applyLang();
   show('home');
 }
 // 起動順: ① HTML 埋め込み JSON（GAS の doGet が注入。最速・往復なし）

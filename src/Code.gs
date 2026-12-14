@@ -10,7 +10,8 @@
 * （詳細は docs/SPECIFICATION.md）
 * - データは Drive のみで管理する（スプレッドシートは使わない）。
 * 構造は閲覧の入れ子そのまま:
-* ルート / drink|food / 商品フォルダ / 写真・動画（+任意で meta.txt）
+* ルート直下の設定ファイル（menu-text.json）1 本で文言を管理し、
+* ルート / drink|food / 商品フォルダ / 写真・動画 と組み合わせて表示する
 * - 写真の差し替え = Drive フォルダ内のファイルを入れ替えるだけ。
 * コードは触らない。反映は refreshMenuCache() の実行
 * - 本番では buildMenuData_() の中身を Drive 走査
@@ -28,8 +29,9 @@
 var CONFIG = {
 // データ置き場（確定）: Drive フォルダ「マトイコーヒー-menu-app」
 // 構造は閲覧の入れ子そのまま:
-//   ルート / drink / 商品フォルダ / 写真・動画 (+任意でテキストファイル)
-//   ルート / food  / 商品フォルダ / 写真・動画 (+任意でテキストファイル)
+//   ルート / drink / 商品フォルダ / 写真・動画
+//   ルート / food  / 商品フォルダ / 写真・動画
+//   ルート / menu-text.json （文言の設定ファイル、1 本で全商品分）
 // スプレッドシートは使わない（Drive のみで完結させる）。
 DRIVE_ROOT_FOLDER_ID: '1HUsX2x6ZbuGjgL7K-vAR31Ni3KDoVsc5',
 APP_TITLE: 'メニュー | MATOI COFFEE（モック）'
@@ -116,7 +118,7 @@ SpreadsheetApp.getUi()
 *
 * 構造（閲覧の入れ子そのまま）:
 *   ルートフォルダ（CONFIG.DRIVE_ROOT_FOLDER_ID）
-*    ├─ drink/  商品フォルダ/  01.jpg, 02.jpg, movie.mp4, テキストファイル(任意)
+*    ├─ drink/  商品フォルダ/  写真・動画ファイル（名前は無視）
 *    └─ food/   商品フォルダ/  …
 *
 * - カテゴリフォルダ名は drink / food（ドリンク / フード でも可）
@@ -124,15 +126,15 @@ SpreadsheetApp.getUi()
 * - ファイル名は無視する。種別は mimeType で判定し、並びは
 *   作成日時 → ファイル ID で決定的に決める（ID で一意に取得）
 * - フォルダ内の画像は全部 photos、動画は全部 videos（本数任意）
-* - テキストファイル（任意、中身が key=value 形式）で上書きできる:
-*     name=カフェラテ
-*     price=650
-*     description=説明文
+* - 文言（品名・値段・一言）はルート直下の設定ファイル 1 本
+*   （menu-text.json）で管理する。キーは商品フォルダ名で、
+*   JP/EN 両方の name / desc と price を持つ（loadMenuTexts_ 参照）
 * - 写真・動画フォルダは「リンクを知っている全員が閲覧可」で共有する
 *   （画像は Google CDN の thumbnail から直配信するため）
 */
 function getMenuDataFromSources_() {
 var root = DriveApp.getFolderById(CONFIG.DRIVE_ROOT_FOLDER_ID);
+var texts = loadMenuTexts_(root);
 var catNames = { drink: 'drink', 'ドリンク': 'drink', food: 'food', 'フード': 'food' };
 var items = [];
 var catFolders = root.getFolders();
@@ -150,20 +152,43 @@ var d = a.getDateCreated().getTime() - b.getDateCreated().getTime();
 return d !== 0 ? d : (a.getId() < b.getId() ? -1 : 1);
 });
 itemFolders.forEach(function(folder, idx) {
-items.push(buildItemFromFolder_(folder, catId, idx));
+items.push(buildItemFromFolder_(folder, catId, idx, texts));
 });
 }
 return { categories: SAMPLE_MENU.categories, items: items };
 }
 
-function buildItemFromFolder_(folder, catId, idx) {
+/**
+* 文言は設定ファイル 1 本で管理する（2026-12-14 決定）。
+* ルートフォルダ直下にある JSON ファイル（menu-text.json）がそれで、
+* 中身は { "items": { "<商品フォルダ名>": { price, ja:{name,desc}, en:{name,desc} } } }。
+* ファイル名ではなく mimeType（application/json）で見つける。
+* 読めなければ空（フォルダ名のみで表示）として続行する。
+*/
+function loadMenuTexts_(root) {
+try {
+var it = root.getFiles();
+while (it.hasNext()) {
+var f = it.next();
+if (f.getMimeType() === 'application/json') {
+var parsed = JSON.parse(f.getBlob().getDataAsString('UTF-8'));
+return parsed.items || {};
+}
+}
+} catch (e) { /* 設定なしでも動かす */ }
+return {};
+}
+
+function buildItemFromFolder_(folder, catId, idx, texts) {
 // 商品 ID はフォルダ ID（Drive 内で一意）。名前やファイル名には依存しない。
+var entry = (texts && texts[folder.getName()]) || {};
+var ja = entry.ja || {}, en = entry.en || {};
 var item = {
 id: folder.getId(),
 category: catId,
-name: folder.getName(),
-price: null,
-description: '',
+name: { ja: ja.name || folder.getName(), en: en.name || ja.name || folder.getName() },
+price: (entry.price != null ? Number(entry.price) : null),
+description: { ja: ja.desc || '', en: en.desc || ja.desc || '' },
 photos: [], videos: [], sortOrder: idx
 };
 var files = [];
@@ -177,17 +202,7 @@ return d !== 0 ? d : (x.getId() < y.getId() ? -1 : 1);
 files.forEach(function(file) {
 var mime = file.getMimeType();
 var fid = file.getId();
-if (mime === 'text/plain') {
-// テキストファイルは名前でなく中身でメタデータとして読む（key=value）。
-// name= / price= / description= があれば表示名などを上書きする。
-var text = file.getBlob().getDataAsString('UTF-8');
-text.split(/\r?\n/).forEach(function(line) {
-var m = line.match(/^\s*(name|price|description)\s*=\s*(.+)\s*$/);
-if (!m) return;
-if (m[1] === 'price') item.price = Number(m[2]) || null;
-else item[m[1]] = m[2];
-});
-} else if (mime.indexOf('image/') === 0) {
+if (mime.indexOf('image/') === 0) {
 item.photos.push({
 fileId: fid,
 url: 'https://drive.google.com/thumbnail?id=' + fid + '&sz=w1200',
@@ -212,24 +227,42 @@ var SAMPLE_MENU = {
   "categories": [
     {
       "id": "drink",
-      "name": "ドリンク",
+      "name": {
+        "ja": "ドリンク",
+        "en": "Drinks"
+      },
       "emoji": "🥤",
-      "tagline": "写真で見るドリンクメニュー"
+      "tagline": {
+        "ja": "写真で見るドリンクメニュー",
+        "en": "Drinks menu in photos"
+      }
     },
     {
       "id": "food",
-      "name": "フード",
+      "name": {
+        "ja": "フード",
+        "en": "Food"
+      },
       "emoji": "🍽️",
-      "tagline": "写真で見るフードメニュー"
+      "tagline": {
+        "ja": "写真で見るフードメニュー",
+        "en": "Food menu in photos"
+      }
     }
   ],
   "items": [
     {
       "id": "drink-matoi-blend",
       "category": "drink",
-      "name": "MATOIブレンド",
+      "name": {
+        "ja": "MATOIブレンド",
+        "en": "MATOI Blend"
+      },
       "price": 650,
-      "description": "ハンドドリップで淹れる、当店のブレンド。(HOT/ICE)",
+      "description": {
+        "ja": "ハンドドリップで淹れる、当店のブレンド。(HOT/ICE)",
+        "en": "Our house blend, hand-dripped. (HOT/ICED)"
+      },
       "photos": [
         {
           "url": "https://placehold.co/800x600/3b2d23/f2e9dc?text=MATOI+Blend+1",
@@ -240,14 +273,23 @@ var SAMPLE_MENU = {
           "caption": "ドリップの様子"
         }
       ],
-      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+      "videoNote": {
+        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
+        "en": "Video (mock): a Drive video will be embedded here in production."
+      }
     },
     {
       "id": "drink-ethiopia",
       "category": "drink",
-      "name": "エチオピア シダモ",
+      "name": {
+        "ja": "エチオピア シダモ",
+        "en": "Ethiopia Sidamo"
+      },
       "price": 700,
-      "description": "(HOT/ICE)",
+      "description": {
+        "ja": "(HOT/ICE)",
+        "en": "(HOT/ICED)"
+      },
       "photos": [
         {
           "url": "https://placehold.co/800x600/7a4a2b/ffffff?text=Ethiopia+1",
@@ -258,14 +300,23 @@ var SAMPLE_MENU = {
           "caption": "カップ寄り"
         }
       ],
-      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+      "videoNote": {
+        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
+        "en": "Video (mock): a Drive video will be embedded here in production."
+      }
     },
     {
       "id": "drink-guatemala",
       "category": "drink",
-      "name": "グアテマラ",
+      "name": {
+        "ja": "グアテマラ",
+        "en": "Guatemala"
+      },
       "price": 700,
-      "description": "(HOT/ICE)",
+      "description": {
+        "ja": "(HOT/ICE)",
+        "en": "(HOT/ICED)"
+      },
       "photos": [
         {
           "url": "https://placehold.co/800x600/4a5d3a/ffffff?text=Guatemala+1",
@@ -276,14 +327,23 @@ var SAMPLE_MENU = {
           "caption": "カップ寄り"
         }
       ],
-      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+      "videoNote": {
+        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
+        "en": "Video (mock): a Drive video will be embedded here in production."
+      }
     },
     {
       "id": "drink-decaf",
       "category": "drink",
-      "name": "デカフェ",
+      "name": {
+        "ja": "デカフェ",
+        "en": "Decaf"
+      },
       "price": 700,
-      "description": "(HOT/ICE)",
+      "description": {
+        "ja": "(HOT/ICE)",
+        "en": "(HOT/ICED)"
+      },
       "photos": [
         {
           "url": "https://placehold.co/800x600/6b5d4f/ffffff?text=Decaf+1",
@@ -294,14 +354,23 @@ var SAMPLE_MENU = {
           "caption": "カップ寄り"
         }
       ],
-      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+      "videoNote": {
+        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
+        "en": "Video (mock): a Drive video will be embedded here in production."
+      }
     },
     {
       "id": "drink-latte",
       "category": "drink",
-      "name": "カフェラテ",
+      "name": {
+        "ja": "カフェラテ",
+        "en": "Café Latte"
+      },
       "price": 650,
-      "description": "(HOT/ICE)",
+      "description": {
+        "ja": "(HOT/ICE)",
+        "en": "(HOT/ICED)"
+      },
       "photos": [
         {
           "url": "https://placehold.co/800x600/e8dcc8/5a4632?text=Cafe+Latte+1",
@@ -312,14 +381,23 @@ var SAMPLE_MENU = {
           "caption": "ラテアート寄り"
         }
       ],
-      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+      "videoNote": {
+        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
+        "en": "Video (mock): a Drive video will be embedded here in production."
+      }
     },
     {
       "id": "drink-oat-latte",
       "category": "drink",
-      "name": "オーツミルクラテ",
+      "name": {
+        "ja": "オーツミルクラテ",
+        "en": "Oat Milk Latte"
+      },
       "price": 700,
-      "description": "(HOT/ICE)",
+      "description": {
+        "ja": "(HOT/ICE)",
+        "en": "(HOT/ICED)"
+      },
       "photos": [
         {
           "url": "https://placehold.co/800x600/d9c7a7/5a4632?text=Oat+Latte+1",
@@ -330,14 +408,23 @@ var SAMPLE_MENU = {
           "caption": "カップ寄り"
         }
       ],
-      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+      "videoNote": {
+        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
+        "en": "Video (mock): a Drive video will be embedded here in production."
+      }
     },
     {
       "id": "drink-americano",
       "category": "drink",
-      "name": "アメリカーノ",
+      "name": {
+        "ja": "アメリカーノ",
+        "en": "Americano"
+      },
       "price": 550,
-      "description": "(HOT/ICE)",
+      "description": {
+        "ja": "(HOT/ICE)",
+        "en": "(HOT/ICED)"
+      },
       "photos": [
         {
           "url": "https://placehold.co/800x600/2f2a26/f2e9dc?text=Americano+1",
@@ -348,14 +435,23 @@ var SAMPLE_MENU = {
           "caption": "グラス寄り"
         }
       ],
-      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+      "videoNote": {
+        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
+        "en": "Video (mock): a Drive video will be embedded here in production."
+      }
     },
     {
       "id": "food-scone",
       "category": "food",
-      "name": "スコーン",
+      "name": {
+        "ja": "スコーン",
+        "en": "Scone"
+      },
       "price": null,
-      "description": "Google ビジネスプロフィールの提供メニューより。※価格は未確定（モック）",
+      "description": {
+        "ja": "Google ビジネスプロフィールの提供メニューより。※価格は未確定（モック）",
+        "en": "From the Google Business Profile menu. Price TBD."
+      },
       "photos": [
         {
           "url": "https://placehold.co/800x600/e0aa6e/5a4632?text=Scone+1",
@@ -366,14 +462,23 @@ var SAMPLE_MENU = {
           "caption": "寄り"
         }
       ],
-      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+      "videoNote": {
+        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
+        "en": "Video (mock): a Drive video will be embedded here in production."
+      }
     },
     {
       "id": "food-pizza-bread",
       "category": "food",
-      "name": "米粉のピザパン",
+      "name": {
+        "ja": "米粉のピザパン",
+        "en": "Rice Flour Pizza Bread"
+      },
       "price": null,
-      "description": "Google ビジネスプロフィールの提供メニューより。※価格は未確定（モック）",
+      "description": {
+        "ja": "Google ビジネスプロフィールの提供メニューより。※価格は未確定（モック）",
+        "en": "From the Google Business Profile menu. Price TBD."
+      },
       "photos": [
         {
           "url": "https://placehold.co/800x600/c8552e/ffffff?text=Pizza+Bread+1",
@@ -384,14 +489,23 @@ var SAMPLE_MENU = {
           "caption": "寄り"
         }
       ],
-      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+      "videoNote": {
+        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
+        "en": "Video (mock): a Drive video will be embedded here in production."
+      }
     },
     {
       "id": "food-gratin-bread",
       "category": "food",
-      "name": "グラタンパン",
+      "name": {
+        "ja": "グラタンパン",
+        "en": "Gratin Bread"
+      },
       "price": null,
-      "description": "Google ビジネスプロフィールの提供メニューより。※価格は未確定（モック）",
+      "description": {
+        "ja": "Google ビジネスプロフィールの提供メニューより。※価格は未確定（モック）",
+        "en": "From the Google Business Profile menu. Price TBD."
+      },
       "photos": [
         {
           "url": "https://placehold.co/800x600/f0e0b6/5a4632?text=Gratin+Bread+1",
@@ -402,14 +516,23 @@ var SAMPLE_MENU = {
           "caption": "断面"
         }
       ],
-      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+      "videoNote": {
+        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
+        "en": "Video (mock): a Drive video will be embedded here in production."
+      }
     },
     {
       "id": "food-cinnamon-apple",
       "category": "food",
-      "name": "シナモンアップル米粉パン",
+      "name": {
+        "ja": "シナモンアップル米粉パン",
+        "en": "Cinnamon Apple Rice Flour Bread"
+      },
       "price": null,
-      "description": "Google ビジネスプロフィールの提供メニューより。※価格は未確定（モック）",
+      "description": {
+        "ja": "Google ビジネスプロフィールの提供メニューより。※価格は未確定（モック）",
+        "en": "From the Google Business Profile menu. Price TBD."
+      },
       "photos": [
         {
           "url": "https://placehold.co/800x600/a8431f/ffffff?text=Cinnamon+Apple+1",
@@ -420,14 +543,23 @@ var SAMPLE_MENU = {
           "caption": "寄り"
         }
       ],
-      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+      "videoNote": {
+        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
+        "en": "Video (mock): a Drive video will be embedded here in production."
+      }
     },
     {
       "id": "food-rice-muffin",
       "category": "food",
-      "name": "米粉マフィン",
+      "name": {
+        "ja": "米粉マフィン",
+        "en": "Rice Flour Muffin"
+      },
       "price": null,
-      "description": "Google ビジネスプロフィールの提供メニューより。※価格は未確定（モック）",
+      "description": {
+        "ja": "Google ビジネスプロフィールの提供メニューより。※価格は未確定（モック）",
+        "en": "From the Google Business Profile menu. Price TBD."
+      },
       "photos": [
         {
           "url": "https://placehold.co/800x600/d9c7a7/5a4632?text=Rice+Muffin+1",
@@ -438,7 +570,10 @@ var SAMPLE_MENU = {
           "caption": "寄り"
         }
       ],
-      "videoNote": "動画枠（モック）：本番では Drive の動画を差し込む"
+      "videoNote": {
+        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
+        "en": "Video (mock): a Drive video will be embedded here in production."
+      }
     }
   ]
 };
