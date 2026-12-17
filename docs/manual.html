@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>メニュー運用ツール 使い方マニュアル | MATOI COFFEE</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Noto Sans JP", "Hiragino Sans", sans-serif; background:#faf6ef; color:#2e2620; margin:0; line-height:1.75; font-size:15px; }
+  .page { max-width: 820px; margin: 0 auto; padding: 28px 22px 48px; }
+  header.cover { background:#3b2d23; color:#fff; border-radius:16px; padding:26px 28px; margin-bottom:22px; }
+  header.cover .shop { color:#ffd98a; letter-spacing:.14em; font-weight:700; font-size:14px; }
+  header.cover h1 { margin:6px 0 4px; font-size:27px; line-height:1.4; }
+  header.cover p { margin:0; color:#e8dcc8; font-size:14px; }
+  h2 { font-size:20px; border-left:6px solid #a68b6b; padding-left:10px; margin:34px 0 10px; }
+  h3 { font-size:16px; margin:20px 0 6px; color:#3b2d23; }
+  p, li { font-size:15px; }
+  ol, ul { padding-left: 1.4em; }
+  li { margin: 4px 0; }
+  .warn { background:#fff8ec; border:2px dashed #a68b6b; border-radius:14px; padding:12px 16px; margin:12px 0; }
+  .ok { background:#eef6ea; border-radius:14px; padding:12px 16px; margin:12px 0; }
+  .fig { background:#fff; border-radius:14px; box-shadow:0 2px 8px rgba(0,0,0,.07); padding:14px; margin:12px 0; text-align:center; }
+  .fig .cap { font-size:13px; color:#6b5d4f; margin-top:8px; }
+  code { background:#f1e9db; border-radius:6px; padding:1px 7px; font-family: ui-monospace, monospace; font-size:13px; word-break: break-all; }
+  .btn { display:inline-block; background:#3b2d23; color:#fff; border-radius:999px; padding:2px 14px; font-size:13px; font-weight:700; }
+  .toggle { display:inline-block; background:#2e7d32; color:#fff; border-radius:999px; padding:1px 12px; font-size:13px; font-weight:700; }
+  .toggle.off { background:#b0a696; }
+  table { border-collapse: collapse; width:100%; margin:10px 0; background:#fff; }
+  th, td { border:1px solid #e0d5c0; padding:8px 10px; text-align:left; font-size:14px; }
+  th { background:#f7f1e6; }
+  .small { font-size:13px; color:#6b5d4f; }
+  footer { margin-top:36px; font-size:12px; color:#a68b6b; text-align:center; }
+  svg { max-width:100%; height:auto; }
+  .step-num { display:inline-block; background:#a68b6b; color:#fff; width:24px; height:24px; border-radius:50%; text-align:center; line-height:24px; font-weight:700; margin-right:6px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="cover">
+  <div class="shop">MATOI COFFEE</div>
+  <h1>メニュー運用ツール<br>使い方マニュアル</h1>
+  <p>店頭メニュー（スマホで見る写真メニュー）の表示・文言・値段を変更するためのツールです。パソコン・スマホどちらからでも使えます。</p>
+</header>
+
+<h2>1. 画面の見方</h2>
+<div class="fig">
+<svg width="760" height="330" viewBox="0 0 760 330" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans JP, sans-serif">
+  <rect x="60" y="10" width="640" height="310" rx="14" fill="#fff" stroke="#e0d5c0" stroke-width="2"/>
+  <rect x="80" y="28" width="600" height="86" rx="10" fill="#f7f1e6"/>
+  <text x="100" y="56" font-size="15" font-weight="700" fill="#3b2d23">カテゴリ：ドリンク</text>
+  <rect x="560" y="40" width="96" height="30" rx="15" fill="#2e7d32"/>
+  <text x="608" y="60" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">表示</text>
+  <text x="100" y="88" font-size="12" fill="#6b5d4f">絵文字 🥤 ／ 並び順 0 ／ 表示名「ドリンク」／ 説明文</text>
+  <text x="100" y="106" font-size="12" fill="#6b5d4f">※カテゴリの「表示」を切ると、その中の商品すべてが隠れます</text>
+  <rect x="80" y="126" width="600" height="118" rx="10" fill="#fff" stroke="#e0d5c0"/>
+  <rect x="96" y="140" width="80" height="60" rx="8" fill="#e8dcc8"/>
+  <text x="136" y="176" text-anchor="middle" font-size="11" fill="#6b5d4f">写真</text>
+  <text x="192" y="156" font-size="14" font-weight="700" fill="#3b2d23">MATOIブレンド</text>
+  <rect x="560" y="140" width="96" height="30" rx="15" fill="#2e7d32"/>
+  <text x="608" y="160" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">表示</text>
+  <text x="192" y="182" font-size="12" fill="#6b5d4f">📷 写真 2枚 ／ 🎬 動画 0本（ドライブ内の数）</text>
+  <text x="192" y="206" font-size="12" fill="#6b5d4f">価格：650円 ／ 品名・説明文（日本語・英語）</text>
+  <text x="192" y="228" font-size="12" fill="#6b5d4f">フォルダ名は変更できません（ドライブと連動しています）</text>
+  <rect x="230" y="262" width="300" height="42" rx="21" fill="#3b2d23"/>
+  <text x="380" y="289" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">保存する</text>
+</svg>
+<div class="cap">図1：編集画面の構成。変更したら最後に必ず「保存する」を押します</div>
+</div>
+<p class="small">※編集画面の一番上には「スクリーンセーバー」の欄があります（→ 5. スクリーンセーバー）。</p>
+
+<h2>2. 基本の操作</h2>
+
+<h3><span class="step-num">1</span>商品やカテゴリを隠す・出す</h3>
+<p>各行の右端にある <span class="toggle">表示</span> トグルを切り替えます。<span class="toggle off">非表示</span> にした商品はメニューに出なくなります（データは消えません）。売り切れ・季節外れの商品はこれで隠してください。</p>
+
+<h3><span class="step-num">2</span>値段・文言を変える</h3>
+<p>価格欄と、品名・説明文（日本語／英語）の欄を書き換えます。空欄にした項目は、もとの名前（フォルダ名など）で表示されます。</p>
+
+<h3><span class="step-num">3</span>保存する</h3>
+<p>画面下の <span class="btn">保存する</span> を押すと、その時点の設定が保存され、<b>すぐにメニューへ反映</b>されます。保存のたびに、直前の設定が自動でバックアップされます（最新10回分）。</p>
+<div class="warn"><b>注意：</b>トグルや文言の変更は「保存する」を押すまで反映されません。画面を閉じる前に必ず保存してください。</div>
+
+<h2>3. 商品・カテゴリを増やす</h2>
+<div class="fig">
+<svg width="760" height="120" viewBox="0 0 760 120" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans JP, sans-serif">
+  <rect x="10" y="25" width="225" height="70" rx="12" fill="#3b2d23"/>
+  <text x="122" y="55" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">① ツールで追加</text>
+  <text x="122" y="78" text-anchor="middle" fill="#e8dcc8" font-size="12">「商品を追加」に名前を入力</text>
+  <rect x="268" y="25" width="225" height="70" rx="12" fill="#a68b6b"/>
+  <text x="380" y="55" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">② ドライブに写真を入れる</text>
+  <text x="380" y="78" text-anchor="middle" fill="#fff" font-size="12">できたフォルダへ写真・動画を</text>
+  <rect x="526" y="25" width="225" height="70" rx="12" fill="#fff" stroke="#a68b6b" stroke-width="2"/>
+  <text x="638" y="55" text-anchor="middle" fill="#3b2d23" font-size="14" font-weight="700">③ 値段・文言を入れて保存</text>
+  <text x="638" y="78" text-anchor="middle" fill="#6b5d4f" font-size="12">メニューに表示されます</text>
+  <path d="M240 60 L263 60" stroke="#3b2d23" stroke-width="3" marker-end="url(#arr2)"/>
+  <path d="M498 60 L521 60" stroke="#3b2d23" stroke-width="3" marker-end="url(#arr2)"/>
+  <defs><marker id="arr2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#3b2d23"/></marker></defs>
+</svg>
+<div class="cap">図2：商品追加の流れ。フォルダ作成は即時、値段・文言は「保存する」で反映</div>
+</div>
+<ol>
+  <li>カテゴリの下にある「商品を追加」欄に新しい商品名を入れて追加します（ドライブに商品フォルダが作られます）。</li>
+  <li>Google ドライブの「マトイコーヒー-menu-app」フォルダ内、該当カテゴリの中にできた商品フォルダへ、写真・動画ファイルを入れます。</li>
+  <li>ツールに戻り、その商品の価格・品名・説明文を入れて <span class="btn">保存する</span> を押します。</li>
+</ol>
+<p>カテゴリ自体を増やすときは、画面下部の「カテゴリを追加」から名前を入れます。名前の先頭に <code>_</code> が付くフォルダはメニューに出ない決まりなので、カテゴリ名に <code>_</code> は使えません。</p>
+
+<h2>4. 写真・動画について</h2>
+<table>
+  <tr><th>項目</th><th>内容</th></tr>
+  <tr><td>入れる場所</td><td>ドライブ「マトイコーヒー-menu-app」→ カテゴリ → 商品フォルダの中</td></tr>
+  <tr><td>ファイル名</td><td>何でも構いません（名前は表示に使われません）</td></tr>
+  <tr><td>並び順</td><td>入れた順（作成日時順）。1枚目が一覧のサムネイルになります</td></tr>
+  <tr><td>写真が無い商品</td><td>「NO PICTURE（写真準備中）」の画像で表示されます</td></tr>
+  <tr><td>動画</td><td>動画ファイルもそのまま入れれば、商品ページで再生できます</td></tr>
+  <tr><td>共有設定</td><td>商品フォルダは「リンクを知っている全員が閲覧可」にしてください（写真を表示するために必要です）</td></tr>
+</table>
+<div class="ok"><b>写真の差し替え</b>は、フォルダの中のファイルを入れ替えるだけです。ツールの操作は要りません（反映まで最大で数時間かかる場合があります。すぐ反映したいときはツールの保存操作でも更新されます）。</div>
+
+<h2>5. スクリーンセーバー</h2>
+<p>メニュー画面を <b>2分間</b> 触らないと、写真や動画が全画面で自動再生されます。店頭で置きっぱなしにするときの「待ち受け画面」です。音は出ません。</p>
+<div class="fig">
+<svg width="760" height="120" viewBox="0 0 760 120" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans JP, sans-serif">
+  <rect x="10" y="25" width="225" height="70" rx="12" fill="#3b2d23"/>
+  <text x="122" y="55" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">2分間さわらない</text>
+  <text x="122" y="78" text-anchor="middle" fill="#e8dcc8" font-size="12">メニュー画面のまま放置</text>
+  <rect x="268" y="25" width="225" height="70" rx="12" fill="#a68b6b"/>
+  <text x="380" y="55" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">全画面で自動再生</text>
+  <text x="380" y="78" text-anchor="middle" fill="#fff" font-size="12">写真・動画をくり返し</text>
+  <rect x="526" y="25" width="225" height="70" rx="12" fill="#fff" stroke="#a68b6b" stroke-width="2"/>
+  <text x="638" y="55" text-anchor="middle" fill="#3b2d23" font-size="14" font-weight="700">画面をタップ</text>
+  <text x="638" y="78" text-anchor="middle" fill="#6b5d4f" font-size="12">メニューのトップに戻る</text>
+  <path d="M240 60 L263 60" stroke="#3b2d23" stroke-width="3" marker-end="url(#arr3)"/>
+  <path d="M498 60 L521 60" stroke="#3b2d23" stroke-width="3" marker-end="url(#arr3)"/>
+  <defs><marker id="arr3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#3b2d23"/></marker></defs>
+</svg>
+<div class="cap">図3：スクリーンセーバーの動き。お客さんがタップすれば、すぐメニューに戻ります</div>
+</div>
+
+<h3>ON／OFF の切り替え（全体）</h3>
+<ol>
+  <li>運用ツールを開くと、一番上に「スクリーンセーバー」の欄があります。</li>
+  <li>「スクリーンセーバーを使う」のチェックを入れる／外すで切り替えます。</li>
+  <li>最後に画面下の <span class="btn">保存する</span> を押してください（押すまで反映されません）。</li>
+</ol>
+
+<h3>その端末だけ止めたいとき</h3>
+<p>メニューのトップ画面の左下にあるスイッチは、<b>その端末だけ</b>のスクリーンセーバーを切り替えるものです。丸いつまみを横にスワイプすると切り替わります（緑＝使う、グレー＝使わない）。イベント時など、一時的に止めたいときに使ってください。全体の設定は変わりません。</p>
+
+<h3>写真・短い動画を流す（Google ドライブ）</h3>
+<ol>
+  <li>Google ドライブの「マトイコーヒー-menu-app」フォルダの中にある <code>_screensaver</code> フォルダを開きます。</li>
+  <li>流したい写真・動画ファイルをそのまま入れます。入れた順番に再生されます（写真は1枚8秒、動画は終わるまで・最長2分）。</li>
+  <li>入れ替え・削除もこのフォルダの中で行います。運用ツールの操作は要りません。</li>
+</ol>
+<div class="ok"><b>動画ファイルの目安：</b>ドライブ直置きは「短くて軽いもの」向きです（目安は1分以内・30MB以下）。長い動画や重い動画は、次の YouTube の方法を使ってください。</div>
+
+<h3>長い動画を流す（YouTube 限定公開）</h3>
+<ol>
+  <li>動画を YouTube に <b>限定公開</b> でアップロードします（「非公開」だと再生できません）。</li>
+  <li>運用ツールの「スクリーンセーバー」欄にある入力欄へ、動画のURLを <b>1行に1つ</b> 貼ります。</li>
+  <li><span class="btn">保存する</span> を押します。ドライブの写真・動画のあとに、書いた順番で再生されます。</li>
+</ol>
+<p>再生中は YouTube のロゴが小さく表示されることがあります。音は出ません。</p>
+
+<h2>6. 全体のしくみ</h2>
+<p>お客さんが見るメニューは、写真と設定をもとに自動で組み立てられます。運用ツールで変更できるのは「表示するかどうか」「値段」「文言」で、写真そのものは Google ドライブに入れます。</p>
+<div class="fig">
+<svg width="760" height="190" viewBox="0 0 760 190" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans JP, sans-serif">
+  <rect x="10" y="45" width="200" height="100" rx="14" fill="#3b2d23"/>
+  <text x="110" y="85" text-anchor="middle" fill="#fff" font-size="16" font-weight="700">お客さんのスマホ</text>
+  <text x="110" y="112" text-anchor="middle" fill="#e8dcc8" font-size="13">メニュー画面</text>
+  <text x="110" y="132" text-anchor="middle" fill="#e8dcc8" font-size="13">（写真で見るメニュー）</text>
+  <rect x="280" y="45" width="200" height="100" rx="14" fill="#a68b6b"/>
+  <text x="380" y="85" text-anchor="middle" fill="#fff" font-size="16" font-weight="700">運用ツール</text>
+  <text x="380" y="112" text-anchor="middle" fill="#fff" font-size="13">表示・値段・文言の変更</text>
+  <text x="380" y="132" text-anchor="middle" fill="#fff" font-size="13">このマニュアルの対象</text>
+  <rect x="550" y="45" width="200" height="100" rx="14" fill="#fff" stroke="#a68b6b" stroke-width="2"/>
+  <text x="650" y="85" text-anchor="middle" fill="#3b2d23" font-size="16" font-weight="700">Google ドライブ</text>
+  <text x="650" y="112" text-anchor="middle" fill="#6b5d4f" font-size="13">商品の写真・動画</text>
+  <text x="650" y="132" text-anchor="middle" fill="#6b5d4f" font-size="13">設定ファイル</text>
+  <path d="M215 95 L275 95" stroke="#3b2d23" stroke-width="3" marker-end="url(#arr)"/>
+  <path d="M485 95 L545 95" stroke="#3b2d23" stroke-width="3" marker-end="url(#arr)"/>
+  <defs><marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#3b2d23"/></marker></defs>
+  <text x="245" y="82" text-anchor="middle" font-size="12" fill="#6b5d4f">見る</text>
+  <text x="515" y="82" text-anchor="middle" font-size="12" fill="#6b5d4f">読み書き</text>
+</svg>
+<div class="cap">図4：運用ツールの変更は、そのままメニュー画面に反映されます</div>
+</div>
+
+<h2>7. ツールを開く</h2>
+<ol>
+  <li>メニューのトップ画面を一番下までスクロールし、右下の <b>「管理者用」</b> をタップします。<br><span class="small">（直接開く場合のURL： メニューのURLの末尾に <code>?tool=1</code> を付けたもの）</span></li>
+  <li>パスコード入力画面が出るので、<b>パスコード</b>を入れて「開く」を押します。</li>
+  <li>カテゴリと商品の一覧（編集画面）が表示されれば準備完了です。</li>
+</ol>
+<div class="warn"><b>パスコードについて</b><br>
+パスコードは店舗の担当者から直接受け取ってください。このマニュアルには載せていません。<br>
+忘れてしまった場合は、Google Apps Script のプロジェクト設定（スクリプトプロパティ <code>ADMIN_PASSCODE</code>）で確認・再設定できます。</div>
+
+<div class="fig">
+<svg width="560" height="210" viewBox="0 0 560 210" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans JP, sans-serif">
+  <rect x="130" y="15" width="300" height="180" rx="14" fill="#fff" stroke="#e0d5c0" stroke-width="2"/>
+  <text x="280" y="52" text-anchor="middle" font-size="15" font-weight="700" fill="#3b2d23">運用ツール</text>
+  <text x="280" y="76" text-anchor="middle" font-size="12" fill="#6b5d4f">パスコードを入力してください</text>
+  <rect x="165" y="92" width="230" height="36" rx="8" fill="#faf6ef" stroke="#a68b6b" stroke-width="2"/>
+  <text x="185" y="116" font-size="14" fill="#6b5d4f">••••••••••••</text>
+  <rect x="215" y="142" width="130" height="36" rx="18" fill="#3b2d23"/>
+  <text x="280" y="166" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">開く</text>
+</svg>
+<div class="cap">図5：最初に出るのはパスコード入力だけです。パスコードが無いと中身は表示されません</div>
+</div>
+
+<h2>8. 困ったとき</h2>
+<table>
+  <tr><th>症状</th><th>確認すること</th></tr>
+  <tr><td>変更がメニューに出ない</td><td>「保存する」を押し忘れていないか。押した後は、メニュー画面を開き直してください（古い表示が残っている場合があります）</td></tr>
+  <tr><td>写真が出ない</td><td>写真が商品フォルダの「中」に入っているか（カテゴリフォルダ直下では表示されません）。フォルダの共有設定が「リンクを知っている全員が閲覧可」になっているか</td></tr>
+  <tr><td>商品が一覧に出ない</td><td>その商品とカテゴリ両方のトグルが <span class="toggle">表示</span> になっているか</td></tr>
+  <tr><td>スクリーンセーバーが始まらない</td><td>運用ツールの「スクリーンセーバーを使う」にチェックが入っていて保存済みか。流す写真・動画が1つ以上登録されているか（何も無いと始まりません）。メニューのトップ画面左下のスイッチがグレー（使わない）になっていないか</td></tr>
+  <tr><td>セーバーの YouTube 動画が出ない</td><td>動画が「限定公開」になっているか（非公開は再生できません）。URLが1行に1つで貼られているか。保存済みか</td></tr>
+  <tr><td>パスコードを忘れた</td><td>Google Apps Script のプロジェクト設定 → スクリプトプロパティ <code>ADMIN_PASSCODE</code> で確認・再設定できます</td></tr>
+  <tr><td>設定を間違えて保存した</td><td>ドライブに <code>menu-text-backup-日時.json</code> が自動保存されています。復旧が必要な場合は詳しい担当者に相談してください</td></tr>
+</table>
+
+<footer>MATOI COFFEE メニュー運用ツール マニュアル（2026-12-17 版）</footer>
+</div>
+</body>
+</html>
