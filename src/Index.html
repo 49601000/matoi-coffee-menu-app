@@ -587,7 +587,8 @@ function renderHome(){
     var n = DATA.items.filter(function(i){return i.category===c.id;}).length;
     var b = document.createElement('button');
     b.className = 'cat-card'; b.type = 'button';
-    b.innerHTML = '<span class="cat-media"><img class="cat-img" src="cat-'+c.id+'.jpg" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'none\'">'
+    b.innerHTML = '<span class="cat-media"><img class="cat-img" src="cat-'+c.id+'.jpg" alt="" onerror="this.style.display=\'none\';var s=this.nextElementSibling;s.style.position=\'static\';s.style.transform=\'none\';s.style.color=\'#3b2d23\';s.style.textShadow=\'none\';s.style.display=\'block\';s.style.padding=\'26px 16px\';">'
+      + '<span class="cat-onimg">'+txt(c.name)+'</span></span>';
       + '<span class="cat-onimg">'+txt(c.name)+'</span></span>';
     b.onclick = function(){ go('list', { category: c.id }); };
     grid.appendChild(b);
