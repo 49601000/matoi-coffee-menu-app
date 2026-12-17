@@ -756,9 +756,52 @@ function init(data){
   applyLang();
   show('home');
 }
-// 起動順: ① HTML 埋め込み JSON（GAS の doGet が注入。最速・往復なし）
-//        ② google.script.run（埋め込みが無い場合）
-//        ③ 同梱サンプルデータ（GAS 外プレビュー用）
+// ===== データ取得（2026-12-17 本番構成: GitHub Pages ＝ 器、GAS ＝ データ係） =====
+// GAS をデプロイしたら、その /exec URL をここに入れる（空なら従来動作）。
+var GAS_DATA_URL = '';
+var MENU_CACHE_KEY = 'matoi-menu-data-v1';
+
+function saveMenuCache_(data){
+  try { localStorage.setItem(MENU_CACHE_KEY, JSON.stringify(data)); } catch (e) {}
+}
+function loadMenuCache_(){
+  try {
+    var raw = localStorage.getItem(MENU_CACHE_KEY);
+    if (!raw) return null;
+    var d = JSON.parse(raw);
+    return (d && d.categories && d.items) ? d : null;
+  } catch (e) { return null; }
+}
+// 取得したデータの反映。未表示なら初期表示、表示中なら現在画面を保って差し替える。
+function applyData_(data){
+  if (!data || !data.categories || !data.items) return;
+  saveMenuCache_(data);
+  if (!DATA) { init(data); return; }
+  DATA = data;
+  if (state.screen === 'detail' && !itemById(state.itemId)) { goHome(); }
+  applyLang();
+}
+// GAS へ JSONP でデータを取りに行く（Pages→GAS は通常 fetch が CORS で弾かれるため）。
+function fetchMenuJsonp_(){
+  if (!GAS_DATA_URL) return;
+  var cbName = '__matoiMenuCb_' + Date.now();
+  var timer = null;
+  var cleanup = function(){
+    if (timer) clearTimeout(timer);
+    try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+  };
+  window[cbName] = function(data){ cleanup(); applyData_(data); };
+  var s = document.createElement('script');
+  s.src = GAS_DATA_URL + (GAS_DATA_URL.indexOf('?') >= 0 ? '&' : '?') + 'data=1&callback=' + cbName;
+  s.onerror = cleanup;
+  timer = setTimeout(cleanup, 20000);
+  document.head.appendChild(s);
+}
+
+// 起動順: ① HTML 埋め込み JSON（GAS 配信時のみ。最速・往復なし）
+//        ② 端末キャッシュ（前回データで即表示）
+//        ③ google.script.run（GAS 配信時）／同梱サンプル（プレビュー用）
+// いずれの場合も、最後に GAS へ JSONP で最新を取り直す（URL 設定時のみ）。
 function initFromEmbedded(){
   var el = document.getElementById('menuJson');
   if (!el) return false;
@@ -770,15 +813,22 @@ function initFromEmbedded(){
   } catch (e) { return false; }
 }
 if (!initFromEmbedded()) {
-  if (typeof google !== 'undefined' && google.script && google.script.run) {
+  var cachedData = loadMenuCache_();
+  if (cachedData) {
+    init(cachedData);
+  } else if (typeof google !== 'undefined' && google.script && google.script.run) {
     google.script.run
-      .withSuccessHandler(init)
+      .withSuccessHandler(function(data){ applyData_(data); })
       .withFailureHandler(function(){ init(FALLBACK_DATA); })
       .getMenuData();
-  } else {
+  } else if (!GAS_DATA_URL) {
     init(FALLBACK_DATA);
+  } else {
+    // JSONP の到着待ち。来なければサンプルに落とす。
+    setTimeout(function(){ if (!DATA) init(FALLBACK_DATA); }, 8000);
   }
 }
+fetchMenuJsonp_();
 </script>
 </body>
 </html>

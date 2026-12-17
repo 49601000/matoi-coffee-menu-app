@@ -1,11 +1,13 @@
 /**
-* メニュー表示 Web アプリ（モック） — Google Apps Script
+* メニュー表示 Web アプリ — Google Apps Script（裏方）
 *
-* 役割:
-* - doGet() で Index.html を HtmlService から配信する
-* - getMenuData() でメニューデータをフロントへ返す
-*
-* 本モックのデータはコード内のサンプルデータ（SAMPLE_MENU）です。
+* 役割（2026-12-17 確定の3層構成。詳細は docs/SPECIFICATION.md）:
+* - メニュー画面の配信は GitHub Pages が担う（この GAS は画面を持たない）
+* - doGet() の振り分け:
+*   - ?data=1（&callback= 付き）→ Drive 走査で組み立てたメニューデータを JSONP で返す
+*   - ?tool=1 → 運用ツール（Admin.html）を配信する
+*   - パラメータなし → 状態確認用の JSON を返す
+* - getMenuData() でメニューデータを組み立てる（実データ＝Drive 走査）
 *
 * （詳細は docs/SPECIFICATION.md）
 * - データは Drive のみで管理する（スプレッドシートは使わない）。
@@ -34,22 +36,39 @@ var CONFIG = {
 //   ルート / menu-text.json （文言の設定ファイル、1 本で全商品分）
 // スプレッドシートは使わない（Drive のみで完結させる）。
 DRIVE_ROOT_FOLDER_ID: '1HUsX2x6ZbuGjgL7K-vAR31Ni3KDoVsc5',
-APP_TITLE: 'メニュー | MATOI COFFEE（モック）'
+APP_TITLE: 'メニュー | MATOI COFFEE'
 };
 
 /**
-* Web アプリのエントリポイント。
+* Web アプリのエントリポイント（振り分け）。
 * デプロイ → ウェブアプリ として公開した URL で呼ばれる。
+* - ?tool=1: 運用ツール画面（Admin.html）
+* - ?data=1&callback=fn: メニューデータを JSONP で返す（GitHub Pages から呼ばれる）
+* - ?data=1（callback なし）: メニューデータを JSON で返す
+* - なし: 状態確認用 JSON
 */
-function doGet() {
-// 速度対策: メニューデータを HTML に埋め込んで返す。
-// フロントは google.script.run の往復なしで即描画できる。
-var template = HtmlService.createTemplateFromFile('Index');
-template.menuJson = JSON.stringify(getMenuData()).replace(/</g, '\\u003c');
-return template.evaluate()
-.setTitle(CONFIG.APP_TITLE)
+function doGet(e) {
+var p = (e && e.parameter) || {};
+if (p.tool === '1') {
+return HtmlService.createHtmlOutputFromFile('Admin')
+.setTitle('運用ツール | MATOI COFFEE')
 .addMetaTag('viewport', 'width=device-width, initial-scale=1')
 .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+if (p.data === '1') {
+var json = JSON.stringify(getMenuData());
+var cb = p.callback || '';
+if (/^[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)*$/.test(cb)) {
+return ContentService.createTextOutput(cb + '(' + json + ');')
+.setMimeType(ContentService.MimeType.JAVASCRIPT);
+}
+return ContentService.createTextOutput(json)
+.setMimeType(ContentService.MimeType.JSON);
+}
+var data = getMenuData();
+return ContentService.createTextOutput(JSON.stringify({
+ok: true, service: 'matoi-coffee-menu', categories: data.categories.length, items: data.items.length
+})).setMimeType(ContentService.MimeType.JSON);
 }
 
 /**
@@ -85,9 +104,9 @@ return data;
 }
 
 function buildMenuData_() {
-// 実データ（Drive）を使う場合は次の 1 行に置き換える:
-// return getMenuDataFromSources_();
-return SAMPLE_MENU;
+// 本番（2026-12-17 切替済み）: Drive 走査で組み立てる。
+// サンプルに戻す場合は return SAMPLE_MENU; に変える。
+return getMenuDataFromSources_();
 }
 
 /**
@@ -114,34 +133,60 @@ SpreadsheetApp.getUi()
 }
 
 /**
-* Drive の入れ子構造からデータを組み立てる（本番用・実装済み）。
+* Drive の入れ子構造からデータを組み立てる（本番）。
 *
 * 構造（閲覧の入れ子そのまま）:
 *   ルートフォルダ（CONFIG.DRIVE_ROOT_FOLDER_ID）
-*    ├─ drink/  商品フォルダ/  写真・動画ファイル（名前は無視）
-*    └─ food/   商品フォルダ/  …
+*    ├─ <カテゴリフォルダ>/  商品フォルダ/  写真・動画ファイル（名前は無視）
+*    └─ …
 *
-* - カテゴリフォルダ名は drink / food（ドリンク / フード でも可）
-* - 商品フォルダが 1 商品。表示名はフォルダ名そのまま
+* - カテゴリは動的（2026-12-17 確定）: ルート直下のフォルダはすべてカテゴリ。
+*   ただし名前が "_" で始まるフォルダは対象外（予備・作業用）。
+*   旧名の互換: ドリンク→drink、フード→food として扱う。
+* - カテゴリの表示名・絵文字・タグライン・並び順・表示可否は設定ファイルの
+*   categories 節で管理する（キー＝フォルダ名。無ければフォルダ名から自動生成）。
+* - 商品フォルダが 1 商品。表示名はフォルダ名そのまま（設定があれば設定優先）。
 * - ファイル名は無視する。種別は mimeType で判定し、並びは
 *   作成日時 → ファイル ID で決定的に決める（ID で一意に取得）
 * - フォルダ内の画像は全部 photos、動画は全部 videos（本数任意）
-* - 文言（品名・値段・一言）はルート直下の設定ファイル 1 本
-*   （menu-text.json）で管理する。キーは商品フォルダ名で、
-*   JP/EN 両方の name / desc と price を持つ（loadMenuTexts_ 参照）
+* - 表示・非表示（2026-12-17 確定）: 設定の visible が false のカテゴリは
+*   配下ごと、商品は個別に除外する。設定が無ければ表示（後方互換）。
 * - 写真・動画フォルダは「リンクを知っている全員が閲覧可」で共有する
 *   （画像は Google CDN の thumbnail から直配信するため）
 */
+var CATEGORY_ALIASES_ = { 'ドリンク': 'drink', 'フード': 'food' };
+
 function getMenuDataFromSources_() {
 var root = DriveApp.getFolderById(CONFIG.DRIVE_ROOT_FOLDER_ID);
-var texts = loadMenuTexts_(root);
-var catNames = { drink: 'drink', 'ドリンク': 'drink', food: 'food', 'フード': 'food' };
+var settings = loadSettings_(root);
+var itemTexts = settings.items || {};
+var catTexts = settings.categories || {};
+var catFolders = [];
+var fit0 = root.getFolders();
+while (fit0.hasNext()) {
+var f0 = fit0.next();
+if (f0.getName().charAt(0) === '_') continue;
+catFolders.push(f0);
+}
+catFolders.sort(function(a, b) {
+var d = a.getDateCreated().getTime() - b.getDateCreated().getTime();
+return d !== 0 ? d : (a.getId() < b.getId() ? -1 : 1);
+});
+var categories = [];
 var items = [];
-var catFolders = root.getFolders();
-while (catFolders.hasNext()) {
-var catFolder = catFolders.next();
-var catId = catNames[catFolder.getName()];
-if (!catId) continue;
+catFolders.forEach(function(catFolder) {
+var folderName = catFolder.getName();
+var catId = CATEGORY_ALIASES_[folderName] || folderName;
+var def = catTexts[folderName] || catTexts[catId] || {};
+if (def.visible === false) return;
+var cja = def.ja || {}, cen = def.en || {};
+categories.push({
+id: catId,
+name: { ja: cja.name || folderName, en: cen.name || cja.name || folderName },
+emoji: def.emoji || '☕',
+tagline: { ja: cja.tagline || '', en: cen.tagline || cja.tagline || '' },
+sort: (def.sort != null ? Number(def.sort) : categories.length)
+});
 var itemFolders = [];
 var iit = catFolder.getFolders();
 while (iit.hasNext()) itemFolders.push(iit.next());
@@ -152,36 +197,56 @@ var d = a.getDateCreated().getTime() - b.getDateCreated().getTime();
 return d !== 0 ? d : (a.getId() < b.getId() ? -1 : 1);
 });
 itemFolders.forEach(function(folder, idx) {
-items.push(buildItemFromFolder_(folder, catId, idx, texts));
+var entry = itemTexts[folder.getName()] || {};
+if (entry.visible === false) return;
+items.push(buildItemFromFolder_(folder, catId, idx, entry));
 });
-}
-return { categories: SAMPLE_MENU.categories, items: items };
+});
+categories.sort(function(a, b) { return a.sort - b.sort; });
+return { categories: categories, items: items };
 }
 
 /**
-* 文言は設定ファイル 1 本で管理する（2026-12-14 決定）。
-* ルートフォルダ直下にある JSON ファイル（menu-text.json）がそれで、
-* 中身は { "items": { "<商品フォルダ名>": { price, ja:{name,desc}, en:{name,desc} } } }。
-* ファイル名ではなく mimeType（application/json）で見つける。
-* 読めなければ空（フォルダ名のみで表示）として続行する。
+* 設定ファイル参照: ルート直下の menu-text.json を名前で特定する。
+* バックアップ（menu-text-backup-*.json）と取り違えないため名前優先とし、
+* 無い場合だけ「backup で始まらない JSON ファイル」にフォールバックする。
 */
-function loadMenuTexts_(root) {
-try {
+function findSettingsFile_(root) {
+var byName = root.getFilesByName('menu-text.json');
+if (byName.hasNext()) return byName.next();
 var it = root.getFiles();
 while (it.hasNext()) {
 var f = it.next();
-if (f.getMimeType() === 'application/json') {
-var parsed = JSON.parse(f.getBlob().getDataAsString('UTF-8'));
-return parsed.items || {};
+if (f.getMimeType() === 'application/json' && f.getName().indexOf('menu-text-backup') !== 0) return f;
 }
+return null;
 }
+
+/**
+* 設定はファイル 1 本で管理する（2026-12-14 決定、2026-12-17 v2 拡張）。
+* 中身: { version, categories: { "<カテゴリフォルダ名>": { visible, emoji, sort,
+*   ja:{name,tagline}, en:{name,tagline} } },
+*   items: { "<商品フォルダ名>": { visible, price, ja:{name,desc}, en:{name,desc} } } }
+* v1（categories／visible なし）でもそのまま動く（すべて表示・自動生成）。
+* 読めなければ空（フォルダ名のみで表示）として続行する。
+*/
+function loadSettings_(root) {
+try {
+var f = findSettingsFile_(root);
+if (!f) return {};
+return JSON.parse(f.getBlob().getDataAsString('UTF-8')) || {};
 } catch (e) { /* 設定なしでも動かす */ }
 return {};
 }
 
-function buildItemFromFolder_(folder, catId, idx, texts) {
+/** 互換用ラッパー（旧名）。items 節だけを返す。 */
+function loadMenuTexts_(root) {
+return loadSettings_(root).items || {};
+}
+
+function buildItemFromFolder_(folder, catId, idx, entry) {
 // 商品 ID はフォルダ ID（Drive 内で一意）。名前やファイル名には依存しない。
-var entry = (texts && texts[folder.getName()]) || {};
+entry = entry || {};
 var ja = entry.ja || {}, en = entry.en || {};
 var item = {
 id: folder.getId(),

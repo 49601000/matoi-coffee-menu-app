@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<base target="_top">
+<title>運用ツール | MATOI COFFEE</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; background:#faf6ef; color:#2e2620; }
+  header { background:#3b2d23; color:#fff; padding:14px 16px; }
+  header h1 { margin:0; font-size:17px; }
+  header p { margin:4px 0 0; font-size:12px; opacity:.85; }
+  main { max-width:760px; margin:0 auto; padding:14px; }
+  .card { background:#fff; border:1px solid #e3d9c6; border-radius:12px; padding:14px; margin-bottom:14px; }
+  .cat-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .cat-head .fname { font-weight:700; font-size:16px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+  .grid label { font-size:11px; color:#7a6652; display:block; margin-bottom:2px; }
+  input[type="text"], input[type="number"], input[type="password"] { width:100%; padding:9px 10px; font-size:15px; border:1px solid #cfc2ab; border-radius:8px; background:#fffdf8; }
+  input.small { width:76px; }
+  .item { border-top:1px dashed #e3d9c6; padding:10px 0 2px; margin-top:10px; }
+  .item-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .item-head .fname { font-weight:600; }
+  .counts { font-size:12px; color:#7a6652; }
+  .toggle { display:inline-flex; align-items:center; gap:6px; font-size:13px; cursor:pointer; }
+  .toggle input { width:20px; height:20px; }
+  button { border:0; border-radius:999px; padding:11px 18px; font-size:15px; cursor:pointer; min-height:44px; }
+  .btn-main { background:#b3541e; color:#fff; font-weight:700; width:100%; }
+  .btn-sub { background:#3b2d23; color:#fff; }
+  .btn-ghost { background:#efe7d7; color:#3b2d23; }
+  #status { font-size:14px; margin:10px 0; min-height:20px; }
+  #status.err { color:#b00020; }
+  #status.ok { color:#1e7a34; }
+  .note { font-size:12px; color:#7a6652; line-height:1.6; }
+  .row { display:flex; gap:8px; align-items:center; }
+  .row input { flex:1; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>運用ツール | MATOI COFFEE</h1>
+  <p>表示・非表示／文言／価格の編集と、フォルダ作成を行います。写真の追加は Drive から行ってください。</p>
+</header>
+<main>
+  <section id="authCard" class="card">
+    <div class="row">
+      <input type="password" id="passcode" placeholder="パスコード" autocomplete="current-password">
+      <button class="btn-sub" id="btnOpen">開く</button>
+    </div>
+    <div id="authMsg" class="note"></div>
+  </section>
+
+  <section id="editor" class="hidden">
+    <div id="status"></div>
+    <div id="catList"></div>
+
+    <div class="card">
+      <div class="cat-head"><span class="fname">カテゴリを追加</span></div>
+      <div class="row" style="margin-top:10px;">
+        <input type="text" id="newCategoryName" placeholder="新しいカテゴリ名（フォルダ名）">
+        <button class="btn-ghost" id="btnNewCategory">作成</button>
+      </div>
+      <p class="note">作成は即時です（Drive にフォルダができます）。表示名・絵文字は作成後に上の欄で設定し、「保存する」を押してください。</p>
+    </div>
+
+    <button class="btn-main" id="btnSave">保存する（表示・文言・価格を反映）</button>
+    <p class="note">表示・非表示、文言、価格、絵文字、並び順の変更は「保存する」を押すまで反映されません。保存すると旧設定のバックアップが Drive に残り、メニューへ即反映されます。フォルダの作成だけは即時です。</p>
+  </section>
+</main>
+
+<script>
+var passcode = '';
+var state = null;
+
+function setStatus(msg, kind){
+  var el = document.getElementById('status');
+  el.textContent = msg || '';
+  el.className = kind || '';
+}
+function esc(s){ return String(s == null ? '' : s); }
+
+document.getElementById('btnOpen').onclick = function(){
+  passcode = document.getElementById('passcode').value;
+  document.getElementById('authMsg').textContent = '読み込み中…';
+  google.script.run
+    .withSuccessHandler(function(st){
+      state = st;
+      document.getElementById('authMsg').textContent = '';
+      document.getElementById('authCard').classList.add('hidden');
+      document.getElementById('editor').classList.remove('hidden');
+      render();
+      setStatus('読み込みました。', 'ok');
+    })
+    .withFailureHandler(function(err){
+      document.getElementById('authMsg').textContent = err && err.message ? err.message : '読み込みに失敗しました。';
+    })
+    .getAdminState(passcode);
+};
+
+function field(labelText, value, cls){
+  var wrap = document.createElement('div');
+  var lab = document.createElement('label');
+  lab.textContent = labelText;
+  var inp = document.createElement('input');
+  inp.type = 'text';
+  inp.value = esc(value);
+  if (cls) inp.className = cls;
+  wrap.appendChild(lab);
+  wrap.appendChild(inp);
+  return { wrap: wrap, input: inp };
+}
+
+function render(){
+  var list = document.getElementById('catList');
+  list.innerHTML = '';
+  state.categories.forEach(function(c, ci){
+    var card = document.createElement('div');
+    card.className = 'card';
+
+    var head = document.createElement('div');
+    head.className = 'cat-head';
+    var tog = document.createElement('label');
+    tog.className = 'toggle';
+    var cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = !!c.visible; cb.dataset.role = 'cat-visible'; cb.dataset.ci = ci;
+    tog.appendChild(cb); tog.appendChild(document.createTextNode('表示'));
+    var fn = document.createElement('span');
+    fn.className = 'fname'; fn.textContent = '📁 ' + c.folderName;
+    head.appendChild(tog); head.appendChild(fn);
+    card.appendChild(head);
+
+    var grid = document.createElement('div');
+    grid.className = 'grid';
+    var fEmoji = field('絵文字', c.emoji); fEmoji.input.dataset.role = 'cat-emoji'; fEmoji.input.dataset.ci = ci;
+    var fSort = field('並び順（数値）', c.sort); fSort.input.type = 'number'; fSort.input.dataset.role = 'cat-sort'; fSort.input.dataset.ci = ci;
+    var fJaName = field('表示名（JP）', c.jaName); fJaName.input.dataset.role = 'cat-jaName'; fJaName.input.dataset.ci = ci;
+    var fEnName = field('表示名（EN）', c.enName); fEnName.input.dataset.role = 'cat-enName'; fEnName.input.dataset.ci = ci;
+    var fJaTag = field('タグライン（JP）', c.jaTagline); fJaTag.input.dataset.role = 'cat-jaTagline'; fJaTag.input.dataset.ci = ci;
+    var fEnTag = field('タグライン（EN）', c.enTagline); fEnTag.input.dataset.role = 'cat-enTagline'; fEnTag.input.dataset.ci = ci;
+    [fEmoji, fSort, fJaName, fEnName, fJaTag, fEnTag].forEach(function(f){ grid.appendChild(f.wrap); });
+    card.appendChild(grid);
+
+    c.items.forEach(function(item, ii){
+      var box = document.createElement('div');
+      box.className = 'item';
+      var ih = document.createElement('div');
+      ih.className = 'item-head';
+      var itog = document.createElement('label');
+      itog.className = 'toggle';
+      var icb = document.createElement('input');
+      icb.type = 'checkbox'; icb.checked = !!item.visible;
+      icb.dataset.role = 'item-visible'; icb.dataset.ci = ci; icb.dataset.ii = ii;
+      itog.appendChild(icb); itog.appendChild(document.createTextNode('表示'));
+      var ifn = document.createElement('span');
+      ifn.className = 'fname'; ifn.textContent = item.folderName;
+      var counts = document.createElement('span');
+      counts.className = 'counts';
+      counts.textContent = '📷 ' + item.photos + ' 枚 ／ 🎬 ' + item.videos + ' 本';
+      ih.appendChild(itog); ih.appendChild(ifn); ih.appendChild(counts);
+      box.appendChild(ih);
+
+      var ig = document.createElement('div');
+      ig.className = 'grid';
+      var fPrice = field('価格（円・空欄=なし）', item.price == null ? '' : item.price);
+      fPrice.input.type = 'number'; fPrice.input.dataset.role = 'item-price'; fPrice.input.dataset.ci = ci; fPrice.input.dataset.ii = ii;
+      var fIJ = field('品名（JP）', item.jaName); fIJ.input.dataset.role = 'item-jaName'; fIJ.input.dataset.ci = ci; fIJ.input.dataset.ii = ii;
+      var fIE = field('品名（EN）', item.enName); fIE.input.dataset.role = 'item-enName'; fIE.input.dataset.ci = ci; fIE.input.dataset.ii = ii;
+      var fIJD = field('一言（JP）', item.jaDesc); fIJD.input.dataset.role = 'item-jaDesc'; fIJD.input.dataset.ci = ci; fIJD.input.dataset.ii = ii;
+      var fIED = field('一言（EN）', item.enDesc); fIED.input.dataset.role = 'item-enDesc'; fIED.input.dataset.ci = ci; fIED.input.dataset.ii = ii;
+      [fPrice, fIJ, fIE, fIJD, fIED].forEach(function(f){ ig.appendChild(f.wrap); });
+      box.appendChild(ig);
+      card.appendChild(box);
+    });
+
+    var addRow = document.createElement('div');
+    addRow.className = 'row';
+    addRow.style.marginTop = '12px';
+    var addInput = document.createElement('input');
+    addInput.type = 'text'; addInput.placeholder = '新しい商品名（フォルダ名）';
+    var addBtn = document.createElement('button');
+    addBtn.className = 'btn-ghost'; addBtn.textContent = '商品を追加';
+    addBtn.onclick = function(){
+      var name = addInput.value.trim();
+      if (!name) { setStatus('商品名を入力してください。', 'err'); return; }
+      setStatus('商品フォルダを作成中…', '');
+      google.script.run
+        .withSuccessHandler(function(r){ setStatus(r.message + ' 一覧を再読み込みします。', 'ok'); reload(); })
+        .withFailureHandler(function(err){ setStatus(err && err.message ? err.message : '作成に失敗しました。', 'err'); })
+        .createItemFolder(passcode, c.folderName, name);
+    };
+    addRow.appendChild(addInput); addRow.appendChild(addBtn);
+    card.appendChild(addRow);
+
+    list.appendChild(card);
+  });
+}
+
+function reload(){
+  google.script.run
+    .withSuccessHandler(function(st){ state = st; render(); })
+    .withFailureHandler(function(err){ setStatus(err && err.message ? err.message : '再読み込みに失敗しました。', 'err'); })
+    .getAdminState(passcode);
+}
+
+function collect(){
+  var out = JSON.parse(JSON.stringify(state));
+  document.querySelectorAll('input[data-role]').forEach(function(inp){
+    var role = inp.dataset.role, ci = Number(inp.dataset.ci), ii = Number(inp.dataset.ii);
+    var cat = out.categories[ci];
+    if (role === 'cat-visible') cat.visible = inp.checked;
+    else if (role === 'cat-emoji') cat.emoji = inp.value;
+    else if (role === 'cat-sort') cat.sort = (inp.value === '' ? null : Number(inp.value));
+    else if (role === 'cat-jaName') cat.jaName = inp.value;
+    else if (role === 'cat-enName') cat.enName = inp.value;
+    else if (role === 'cat-jaTagline') cat.jaTagline = inp.value;
+    else if (role === 'cat-enTagline') cat.enTagline = inp.value;
+    else if (cat && cat.items[ii]) {
+      var item = cat.items[ii];
+      if (role === 'item-visible') item.visible = inp.checked;
+      else if (role === 'item-price') item.price = (inp.value === '' ? null : Number(inp.value));
+      else if (role === 'item-jaName') item.jaName = inp.value;
+      else if (role === 'item-enName') item.enName = inp.value;
+      else if (role === 'item-jaDesc') item.jaDesc = inp.value;
+      else if (role === 'item-enDesc') item.enDesc = inp.value;
+    }
+  });
+  return out;
+}
+
+document.getElementById('btnSave').onclick = function(){
+  setStatus('保存中…', '');
+  google.script.run
+    .withSuccessHandler(function(r){ setStatus(r.message, 'ok'); reload(); })
+    .withFailureHandler(function(err){ setStatus(err && err.message ? err.message : '保存に失敗しました。', 'err'); })
+    .saveAdminState(passcode, collect());
+};
+
+document.getElementById('btnNewCategory').onclick = function(){
+  var name = document.getElementById('newCategoryName').value.trim();
+  if (!name) { setStatus('カテゴリ名を入力してください。', 'err'); return; }
+  setStatus('カテゴリフォルダを作成中…', '');
+  google.script.run
+    .withSuccessHandler(function(r){
+      setStatus(r.message + ' 一覧を再読み込みします。', 'ok');
+      document.getElementById('newCategoryName').value = '';
+      reload();
+    })
+    .withFailureHandler(function(err){ setStatus(err && err.message ? err.message : '作成に失敗しました。', 'err'); })
+    .createCategoryFolder(passcode, name);
+};
+</script>
+</body>
+</html>

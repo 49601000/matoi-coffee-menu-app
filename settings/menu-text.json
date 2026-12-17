@@ -1,8 +1,37 @@
 {
-  "version": 1,
-  "note": "メニューの文言（品名・値段・一言）はこの1ファイルで管理する。キーは商品フォルダ名。文言を直したら GAS で refreshMenuCache() を実行して反映。",
+  "version": 2,
+  "note": "メニューの設定（表示・非表示／文言／値段）はこの1ファイルで管理する。運用ツールから編集すること。キーはフォルダ名。文言を直したら GAS で refreshMenuCache() を実行して反映（運用ツール経由の保存は自動で反映）。",
+  "categories": {
+    "drink": {
+      "visible": true,
+      "emoji": "🥤",
+      "sort": 0,
+      "ja": {
+        "name": "ドリンク",
+        "tagline": "写真で見るドリンクメニュー"
+      },
+      "en": {
+        "name": "Drinks",
+        "tagline": "Drinks menu in photos"
+      }
+    },
+    "food": {
+      "visible": true,
+      "emoji": "🍽️",
+      "sort": 1,
+      "ja": {
+        "name": "フード",
+        "tagline": "写真で見るフードメニュー"
+      },
+      "en": {
+        "name": "Food",
+        "tagline": "Food menu in photos"
+      }
+    }
+  },
   "items": {
     "MATOIブレンド": {
+      "visible": true,
       "price": 650,
       "ja": {
         "name": "MATOIブレンド",
@@ -14,6 +43,7 @@
       }
     },
     "エチオピア シダモ": {
+      "visible": true,
       "price": 700,
       "ja": {
         "name": "エチオピア シダモ",
@@ -25,6 +55,7 @@
       }
     },
     "グアテマラ": {
+      "visible": true,
       "price": 700,
       "ja": {
         "name": "グアテマラ",
@@ -36,6 +67,7 @@
       }
     },
     "デカフェ": {
+      "visible": true,
       "price": 700,
       "ja": {
         "name": "デカフェ",
@@ -47,6 +79,7 @@
       }
     },
     "カフェラテ": {
+      "visible": true,
       "price": 650,
       "ja": {
         "name": "カフェラテ",
@@ -58,6 +91,7 @@
       }
     },
     "オーツミルクラテ": {
+      "visible": true,
       "price": 700,
       "ja": {
         "name": "オーツミルクラテ",
@@ -69,6 +103,7 @@
       }
     },
     "アメリカーノ": {
+      "visible": true,
       "price": 550,
       "ja": {
         "name": "アメリカーノ",
@@ -80,6 +115,7 @@
       }
     },
     "スコーン": {
+      "visible": true,
       "price": null,
       "ja": {
         "name": "スコーン",
@@ -91,6 +127,7 @@
       }
     },
     "米粉のピザパン": {
+      "visible": true,
       "price": null,
       "ja": {
         "name": "米粉のピザパン",
@@ -102,6 +139,7 @@
       }
     },
     "グラタンパン": {
+      "visible": true,
       "price": null,
       "ja": {
         "name": "グラタンパン",
@@ -113,6 +151,7 @@
       }
     },
     "シナモンアップル米粉パン": {
+      "visible": true,
       "price": null,
       "ja": {
         "name": "シナモンアップル米粉パン",
@@ -124,6 +163,7 @@
       }
     },
     "米粉マフィン": {
+      "visible": true,
       "price": null,
       "ja": {
         "name": "米粉マフィン",
