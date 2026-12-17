@@ -908,7 +908,7 @@ function loadMenuCache_(){
   } catch (e) { return null; }
 }
 // 取得したデータの反映。未表示なら初期表示、表示中なら現在画面を保って差し替える。
-function applyData_(data){
+function applyData_(data, keepIdle){
   if (!data || !data.categories || !data.items) return;
   saveMenuCache_(data);
   if (!DATA) { init(data); return; }
@@ -916,10 +916,11 @@ function applyData_(data){
   if (state.screen === 'detail' && !itemById(state.itemId)) { goHome(); }
   applyLang();
   applyHero_();
-  resetIdle_();
+  // 定期再取得のときはアイドルタイマーを動かさない（セーバーが起動しなくなるため）。
+  if (!keepIdle) resetIdle_();
 }
 // GAS へ JSONP でデータを取りに行く（Pages→GAS は通常 fetch が CORS で弾かれるため）。
-function fetchMenuJsonp_(){
+function fetchMenuJsonp_(keepIdle){
   if (!GAS_DATA_URL) return;
   var cbName = '__matoiMenuCb_' + Date.now();
   var timer = null;
@@ -927,7 +928,7 @@ function fetchMenuJsonp_(){
     if (timer) clearTimeout(timer);
     try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
   };
-  window[cbName] = function(data){ cleanup(); applyData_(data); };
+  window[cbName] = function(data){ cleanup(); applyData_(data, keepIdle); };
   var s = document.createElement('script');
   s.src = GAS_DATA_URL + (GAS_DATA_URL.indexOf('?') >= 0 ? '&' : '?') + 'data=1&callback=' + cbName;
   s.onerror = cleanup;
@@ -966,6 +967,16 @@ if (!initFromEmbedded()) {
   }
 }
 fetchMenuJsonp_();
+// 開いたまま運用される前提で、表示中は定期的に最新データを取り直す。
+// セーバー再生中とタブが裏に回っている間は再取得しない。再取得では
+// アイドルタイマーをリセットしない（keepIdle）ので、セーバーの起動は妨げない。
+setInterval(function(){
+  if (document.hidden || saverActive) return;
+  fetchMenuJsonp_(true);
+}, 60000);
+document.addEventListener('visibilitychange', function(){
+  if (!document.hidden && !saverActive) fetchMenuJsonp_(true);
+});
 </script>
 </body>
 </html>
