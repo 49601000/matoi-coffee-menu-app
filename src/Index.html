@@ -536,6 +536,8 @@ function savedLang(){ try { return localStorage.getItem('menu-lang') || 'ja'; } 
 function T(k){ return L[state.lang][k]; }
 function txt(v){ if (v == null) return ''; if (typeof v === 'string') return v; return v[state.lang] || v.ja || v.en || ''; }
 var state = { screen:'home', category:null, itemId:null, photoIdx:0, stack:[], lang: savedLang() };
+// 写真0枚の商品用フォールバック画像（リポのルートに置く no-picture.png）
+var NO_PHOTO_IMG = 'no-picture.png';
 // 差し替えデモ用：itemId -> 作業コピー（元データは書き換えない）
 var photoOverrides = {};
 
@@ -613,7 +615,7 @@ function renderList(){
     var b = document.createElement('button');
     b.className = 'item-card'; b.type = 'button';
     b.innerHTML = '<img alt="" loading="lazy" decoding="async"><div><div class="name"></div><div class="price"></div><div class="desc"></div><div class="count">📷 写真 '+photos.length+' 枚'+(item.videos && item.videos.length ? '＋動画 '+item.videos.length+' 本' : '＋動画枠')+'</div></div>';
-    b.querySelector('img').src = photos[0].thumb || photos[0].url;
+    b.querySelector('img').src = photos.length ? (photos[0].thumb || photos[0].url) : NO_PHOTO_IMG;
     b.querySelector('.name').textContent = txt(item.name);
     b.querySelector('.price').textContent = (item.price != null ? yen(item.price) : '');
     b.querySelector('.desc').textContent = txt(item.description);
@@ -641,6 +643,13 @@ function renderDetail(){
 function renderGallery(){
   var item = itemById(state.itemId);
   var photos = photosOf(item);
+  if (!photos.length) {
+    document.getElementById('gMain').src = NO_PHOTO_IMG;
+    document.getElementById('gCap').textContent = '';
+    document.getElementById('gCount').textContent = '0 / 0';
+    document.getElementById('gThumbs').innerHTML = '';
+    return;
+  }
   if (state.photoIdx >= photos.length) state.photoIdx = 0;
   var p = photos[state.photoIdx];
   document.getElementById('gMain').src = p.url;
@@ -658,6 +667,7 @@ function renderGallery(){
 }
 function stepPhoto(d){
   var photos = photosOf(itemById(state.itemId));
+  if (!photos.length) return;
   state.photoIdx = (state.photoIdx + d + photos.length) % photos.length;
   renderGallery();
 }
