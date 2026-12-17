@@ -89,7 +89,7 @@ return getMenuDataCached_();
 // 写真やフォルダを直したら refreshMenuCache() を実行する（任意でシートに
 // カスタムメニューを付ける場合は onOpenMenu_ からも呼べる）。
 // キャッシュが切れた場合（最大 6 時間）だけ再構築される。
-var CACHE_KEY = 'menu_data_v2';
+var CACHE_KEY = 'menu_data_v4';
 var CACHE_TTL_SEC = 21600; // CacheService の上限 = 6 時間
 
 function getMenuDataCached_() {
@@ -228,9 +228,8 @@ var mime = files[i].getMimeType();
 var fid = files[i].getId();
 if (mime === 'application/vnd.google-apps.shortcut') {
 try {
-var det = files[i].getShortcutDetails();
-fid = det.getTargetId();
-mime = det.getTargetMimeType() || '';
+fid = files[i].getTargetId();
+mime = files[i].getTargetMimeType() || '';
 } catch (e) { continue; }
 }
 if (mime.indexOf('image/') === 0) return 'https://drive.google.com/thumbnail?id=' + fid + '&sz=w1600';
@@ -262,9 +261,8 @@ var fid = file.getId();
 if (mime === 'application/vnd.google-apps.shortcut') {
 // Drive のショートカットは実体を指す。リンク先の ID・種類で扱う。
 try {
-var det = file.getShortcutDetails();
-fid = det.getTargetId();
-mime = det.getTargetMimeType() || '';
+fid = file.getTargetId();
+mime = file.getTargetMimeType() || '';
 } catch (e) { return; }
 }
 if (mime.indexOf('image/') === 0) {
