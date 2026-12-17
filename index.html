@@ -19,7 +19,7 @@
   .head-row { display:flex; align-items:center; gap:10px; max-width:720px; margin:0 auto; }
   #backBtn { background:#fff; color:#3b2d23; border:0; border-radius:999px; padding:8px 14px; font-size:15px; cursor:pointer; min-width:86px; min-height:44px; touch-action:manipulation; }
   #backBtn:disabled { opacity:.35; cursor:default; }
-  #langBtn { margin-left:auto; background:transparent; color:#ffd98a; border:1px solid #ffd98a; border-radius:999px; padding:8px 16px; min-height:44px; font-size:14px; font-weight:700; cursor:pointer; touch-action:manipulation; }
+  #langBtn { margin-left:auto; background:transparent; color:#ffd98a; border:2px solid #ffd98a; border-radius:999px; padding:12px 26px; min-height:54px; font-size:19px; font-weight:700; cursor:pointer; touch-action:manipulation; }
   .shop { font-weight:700; font-size:17px; }
   .crumb { max-width:720px; margin:6px auto 0; font-size:23px; opacity:.9; }
   .crumb a { color:#ffd98a; cursor:pointer; text-decoration:underline; padding:10px 4px; display:inline-block; }
@@ -27,12 +27,17 @@
   main { max-width:720px; margin:0 auto; padding:16px 14px 40px; }
   .view { display:none; } .view.active { display:block; }
   h1 { font-size:24px; margin:8px 0 4px; } .sub { color:#6b5d4f; margin:0 0 16px; line-height:1.6; }
+  #homeSub { font-size:20px; white-space:pre-line; color:#2e2620; }
   .hero-wrap { position:relative; margin:4px 0 14px; }
   .hero { width:100%; aspect-ratio:16/10; object-fit:cover; border-radius:16px; display:block; background:#e8dcc8; }
   .hero-name { position:absolute; top:12px; right:14px; color:#fff; font-weight:700; font-size:22px; letter-spacing:.08em; text-shadow:0 1px 6px rgba(0,0,0,.65), 0 0 2px rgba(0,0,0,.5); }
-  .hero-menu { position:absolute; bottom:12px; left:16px; color:#14100c; font-weight:700; font-size:60px; letter-spacing:.12em; text-transform:uppercase; text-shadow:0 0 6px #fff, 0 0 16px rgba(255,255,255,.9), 2px 2px 3px rgba(255,255,255,.95), -1px -1px 2px rgba(255,255,255,.8); }
+  .hero-menu { position:absolute; bottom:12px; left:16px; color:#fff; font-weight:700; font-size:60px; letter-spacing:.12em; text-transform:uppercase; text-shadow:0 2px 10px rgba(0,0,0,.75), 0 0 24px rgba(0,0,0,.5), 0 0 4px rgba(0,0,0,.65); }
   .cat-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-  .cat-card { border:0; border-radius:16px; padding:28px 16px; font-size:22px; font-weight:700; cursor:pointer; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.08); min-height:44px; touch-action:manipulation; }
+  .cat-card { border:0; border-radius:16px; padding:0; overflow:hidden; font-size:22px; font-weight:700; cursor:pointer; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.08); min-height:44px; touch-action:manipulation; }
+  .cat-img { width:100%; aspect-ratio:16/10; object-fit:cover; display:block; background:#e8dcc8; }
+  .cat-media { position:relative; display:block; }
+  .cat-onimg { position:absolute; left:50%; bottom:20%; transform:translateX(-50%); color:#fff; font-size:30px; font-weight:700; letter-spacing:.14em; white-space:nowrap; text-shadow:0 2px 10px rgba(0,0,0,.75), 0 0 24px rgba(0,0,0,.5), 0 0 4px rgba(0,0,0,.65); }
+  .cat-label { display:block; padding:20px 16px 24px; }
   .cat-card .emoji { font-size:44px; display:block; margin-bottom:8px; }
   .cat-card small { display:block; font-size:13px; font-weight:400; color:#6b5d4f; margin-top:6px; }
   #itemList { display:grid; grid-template-columns:1fr; gap:12px; }
@@ -63,7 +68,8 @@
     .shop { font-size:15px; }
     #backBtn { min-width:76px; font-size:14px; }
     .cat-grid { grid-template-columns:1fr; gap:10px; }
-    .cat-card { padding:20px 14px; font-size:20px; }
+    .cat-card { font-size:20px; }
+    .cat-label { padding:16px 14px 20px; }
     .cat-card .emoji { font-size:36px; margin-bottom:4px; }
     .cat-card small { margin-top:2px; }
     .item-card img { width:96px; height:76px; }
@@ -116,7 +122,7 @@
       <span class="hero-name">MATOI COFFEE</span>
       <span class="hero-menu" id="heroMenu">メニュー</span>
     </div>
-    <p class="sub" id="homeSub">カテゴリーを選んでください。</p>
+    <p class="sub" id="homeSub">カテゴリーを選んでください。<br>（商品をタップしてください）</p>
     <div class="cat-grid" id="catGrid"></div>
   </section>
 
@@ -510,11 +516,11 @@ var FALLBACK_DATA = {
 var DATA = null;
 var L = {
   ja: { back:'← もどる', top:'トップ', menu:'メニュー',
-    homeSub:'カテゴリーを選んでください。',
+    homeSub:'カテゴリーを選んでください。\n（商品をタップしてください）',
     listSubSuffix:'',
     footer:'注文機能はありません。' },
   en: { back:'← Back', top:'Top', menu:'Menu',
-    homeSub:'Please choose a category.',
+    homeSub:'Please choose a category.\n(Tap an item to see it up close.)',
     listSubSuffix:'',
     footer:'No ordering available.' }
 };
@@ -583,7 +589,9 @@ function renderHome(){
     var n = DATA.items.filter(function(i){return i.category===c.id;}).length;
     var b = document.createElement('button');
     b.className = 'cat-card'; b.type = 'button';
-    b.innerHTML = '<span class="emoji">'+c.emoji+'</span>'+txt(c.name)+'<small>'+txt(c.tagline)+(state.lang==='ja' ? '（'+n+'品）' : ' ('+n+' items)')+'</small>';
+    b.innerHTML = '<span class="cat-media"><img class="cat-img" src="cat-'+c.id+'.jpg" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'none\'">'
+      + '<span class="cat-onimg">'+txt(c.name)+'</span></span>'
+      + '<span class="cat-label"><span class="emoji">'+c.emoji+'</span>'+txt(c.name)+'<small>'+txt(c.tagline)+(state.lang==='ja' ? '（'+n+'品）' : ' ('+n+' items)')+'</small></span>';
     b.onclick = function(){ go('list', { category: c.id }); };
     grid.appendChild(b);
   });
