@@ -34,6 +34,9 @@
   #status.ok { color:#1e7a34; }
   .note { font-size:12px; color:#7a6652; line-height:1.6; }
   .row { display:flex; gap:8px; align-items:center; }
+  .pass-wrap { position:relative; flex:1; }
+  .pass-wrap input { width:100%; padding-right:46px; }
+  .eye-btn { position:absolute; right:4px; top:50%; transform:translateY(-50%); background:transparent; border:0; padding:6px 8px; min-height:36px; font-size:18px; line-height:1; cursor:pointer; color:#7a6652; }
   .row input { flex:1; }
   .hidden { display:none; }
 </style>
@@ -46,7 +49,10 @@
 <main>
   <section id="authCard" class="card">
     <div class="row">
-      <input type="password" id="passcode" placeholder="パスコード" autocomplete="current-password">
+      <div class="pass-wrap">
+        <input type="password" id="passcode" placeholder="パスコード" autocomplete="current-password">
+        <button type="button" class="eye-btn" id="btnEye" aria-label="パスコードを表示" aria-pressed="false">👁</button>
+      </div>
       <button class="btn-sub" id="btnOpen">開く</button>
     </div>
     <div id="authMsg" class="note"></div>
@@ -81,6 +87,14 @@ function setStatus(msg, kind){
 }
 function esc(s){ return String(s == null ? '' : s); }
 
+document.getElementById('btnEye').onclick = function(){
+  var inp = document.getElementById('passcode');
+  var btn = document.getElementById('btnEye');
+  var show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+  btn.setAttribute('aria-label', show ? 'パスコードを隠す' : 'パスコードを表示');
+};
 document.getElementById('btnOpen').onclick = function(){
   passcode = document.getElementById('passcode').value;
   document.getElementById('authMsg').textContent = '読み込み中…';
