@@ -18,15 +18,25 @@
 - Drive 走査の実装（`getMenuDataFromSources_()`、画像・動画とも本数任意）と
   ScriptCache（最大 6 時間）＋手動リフレッシュは実装済み。
 
+## 実装済み（2026-12-17、コミット `887809a`）
+- GAS 側の改修: `buildMenuData_()` の実データ切替、カテゴリ動的化と `visible` 反映、
+  `doGet` の振り分け化（JSONP データ返却／運用ツール／状態確認 JSON）
+- 運用ツール（`src/Admin.gs`／`src/Admin.html`）: 一覧＋表示・非表示トグル、価格・文言編集、
+  フォルダ作成、保存時バックアップ（世代 10）＋構造チェック＋キャッシュクリア、
+  共通パスコード認証（Script Properties の `ADMIN_PASSCODE`）
+- `menu-text.json` の v2 化（categories 節＋visible）と Drive 側への反映（読み戻し検証済み）
+- Pages 側の改修: GAS へ JSONP でデータ取得＋端末キャッシュ（localStorage）方式。
+  ロジック検証は Node スタブテスト（カテゴリ動的化・表示/非表示・JSONP・保存往復）で実施済み
+
 ## 次のステップ（本番化）
-1. GAS 側の改修: `buildMenuData_()` の実データ切替、カテゴリ動的化と `visible` 反映、
-   `doGet` の振り分け化（JSONP データ返却／運用ツール）
-2. 運用ツールの実装: 一覧＋表示・非表示トグル、価格・文言編集、フォルダ作成、
-   保存時バックアップ＋構造チェック＋キャッシュクリア、共通パスコード認証
-3. `menu-text.json` を v2 形式（categories 節＋visible）へ拡張し、Drive 側へ反映
-4. Pages 側の改修: GAS へ JSONP でデータ取得＋端末キャッシュ方式へ
-5. GAS プロジェクト作成（matoi.optical 側）・デプロイ・動作確認
-6. 商品フォルダへの実写真の投入、店頭 QR コード設置（Pages の URL）
+1. GAS プロジェクト作成（matoi.optical 側で Drive 所有者と揃える）へ `src/` を取り込み、
+   ウェブアプリとしてデプロイ（executeAs = USER_DEPLOYING / access = ANYONE）
+2. デプロイ後にやること: Script Properties に `ADMIN_PASSCODE` を設定／
+   発行された /exec URL を `src/Index.html` と `index.html` の `GAS_DATA_URL` に入れて push／
+   `refreshMenuCache()` を 1 回実行
+3. 動作確認: Pages から実データが表示されること、運用ツール（?tool=1）で
+   表示・非表示の切り替えが即反映されること
+4. 商品フォルダへの実写真の投入、店頭 QR コード設置（Pages の URL）
 
 ## 未決定
 - 実メニューの商品構成・価格（マトイコーヒー実データの投入タイミング）
