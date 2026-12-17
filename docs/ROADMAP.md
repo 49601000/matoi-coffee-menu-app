@@ -21,22 +21,31 @@
 ## 実装済み（2026-12-17、コミット `887809a`）
 - GAS 側の改修: `buildMenuData_()` の実データ切替、カテゴリ動的化と `visible` 反映、
   `doGet` の振り分け化（JSONP データ返却／運用ツール／状態確認 JSON）
-- 運用ツール（`src/Admin.gs`／`src/Admin.html`）: 一覧＋表示・非表示トグル、価格・文言編集、
+- 運用ツール（`src/AdminServer.gs`／`src/Admin.html`）: 一覧＋表示・非表示トグル、価格・文言編集、
   フォルダ作成、保存時バックアップ（世代 10）＋構造チェック＋キャッシュクリア、
   共通パスコード認証（Script Properties の `ADMIN_PASSCODE`）
 - `menu-text.json` の v2 化（categories 節＋visible）と Drive 側への反映（読み戻し検証済み）
 - Pages 側の改修: GAS へ JSONP でデータ取得＋端末キャッシュ（localStorage）方式。
   ロジック検証は Node スタブテスト（カテゴリ動的化・表示/非表示・JSONP・保存往復）で実施済み
 
-## 次のステップ（本番化）
-1. GAS プロジェクト作成（matoi.optical 側で Drive 所有者と揃える）へ `src/` を取り込み、
-   ウェブアプリとしてデプロイ（executeAs = USER_DEPLOYING / access = ANYONE）
-2. デプロイ後にやること: Script Properties に `ADMIN_PASSCODE` を設定／
-   発行された /exec URL を `src/Index.html` と `index.html` の `GAS_DATA_URL` に入れて push／
-   `refreshMenuCache()` を 1 回実行
-3. 動作確認: Pages から実データが表示されること、運用ツール（?tool=1）で
-   表示・非表示の切り替えが即反映されること
-4. 商品フォルダへの実写真の投入、店頭 QR コード設置（Pages の URL）
+## 本番デプロイ済み（2026-12-17）
+- GAS プロジェクト作成・デプロイは店側（matoi.optical）で実施（まといくん）。
+  /exec URL は `src/Index.html` と `index.html` の `GAS_DATA_URL` に設定・push 済み
+- デプロイ時のリポからの変更点（リポ側も追随済み）:
+  - GAS 上で `Admin.gs` と `Admin.html` が同名衝突したため、サーバー側ファイルを
+    `AdminServer.gs` に改名（中身は無変更）。リポも `src/AdminServer.gs` に改名済み
+  - `appsscript.json` の access は `ANYONE_ANONYMOUS`（`ANYONE` では未ログイン来客に
+    サインイン画面が返ったため）。executeAs = USER_DEPLOYING
+- Script Properties の `ADMIN_PASSCODE` は設定済み（値はリポ・Slack に残さない。
+  運用者へは直接伝達。忘れたら GAS のプロジェクト設定で再設定可能）
+- `refreshMenuCache()` 実行・初回承認済み。Drive の drink／food フォルダのみ
+  リンク共有（ルートと menu-text.json は非公開のまま）
+- 検証: 未ログインで状態 JSON（2カテゴリ・12商品）／`?data=1`／JSONP 応答を確認。
+  運用ツールはパスコードで入り、ドリンク7商品・フード5商品の一覧表示を確認（店側）
+
+## 次のステップ
+1. 商品フォルダへの実写真の投入、店頭 QR コード設置（Pages の URL）
+2. フードの価格設定（現在は設定上 null のまま）
 
 ## 未決定
 - 実メニューの商品構成・価格（マトイコーヒー実データの投入タイミング）
