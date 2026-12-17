@@ -59,6 +59,7 @@ var it = root.getFolders();
 while (it.hasNext()) {
 var f = it.next();
 if (f.getName().charAt(0) === '_') continue;
+if (f.getName() === 'TOP画像') continue;
 catFolders.push(f);
 }
 catFolders.sort(function(a, b) {

@@ -166,6 +166,7 @@ var fit0 = root.getFolders();
 while (fit0.hasNext()) {
 var f0 = fit0.next();
 if (f0.getName().charAt(0) === '_') continue;
+if (f0.getName() === 'TOP画像') continue;
 catFolders.push(f0);
 }
 catFolders.sort(function(a, b) {
@@ -204,7 +205,37 @@ items.push(buildItemFromFolder_(folder, catId, idx, entry));
 });
 categories.sort(function(a, b) { return a.sort - b.sort; });
 var saver = buildScreensaver_(root, settings);
-return { categories: categories, items: items, screensaver: saver.media, screensaverEnabled: saver.enabled };
+return { categories: categories, items: items, screensaver: saver.media, screensaverEnabled: saver.enabled, hero: buildHero_(root) };
+}
+
+/**
+* トップ画像: ルート直下の「TOP画像」フォルダに入っている最初の画像（入れた順）。
+* 無ければ null（Pages 側は同梱の top-hero.jpg を使う）。ショートカットも解決する。
+*/
+function buildHero_(root) {
+var it = root.getFoldersByName('TOP画像');
+if (!it.hasNext()) return null;
+var folder = it.next();
+var files = [];
+var fit = folder.getFiles();
+while (fit.hasNext()) files.push(fit.next());
+files.sort(function(x, y) {
+var d = x.getDateCreated().getTime() - y.getDateCreated().getTime();
+return d !== 0 ? d : (x.getId() < y.getId() ? -1 : 1);
+});
+for (var i = 0; i < files.length; i++) {
+var mime = files[i].getMimeType();
+var fid = files[i].getId();
+if (mime === 'application/vnd.google-apps.shortcut') {
+try {
+var det = files[i].getShortcutDetails();
+fid = det.getTargetId();
+mime = det.getTargetMimeType() || '';
+} catch (e) { continue; }
+}
+if (mime.indexOf('image/') === 0) return 'https://drive.google.com/thumbnail?id=' + fid + '&sz=w1600';
+}
+return null;
 }
 
 /**

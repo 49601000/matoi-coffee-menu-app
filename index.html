@@ -128,7 +128,7 @@
   <!-- トップ -->
   <section id="view-home" class="view active">
     <div class="hero-wrap">
-      <img class="hero" src="top-hero.jpg" alt="店内の様子">
+      <img class="hero" id="heroImg" src="top-hero.jpg" alt="店内の様子">
       <span class="hero-name">MATOI COFFEE</span>
       <span class="hero-menu" id="heroMenu">メニュー</span>
     </div>
@@ -731,9 +731,13 @@ document.getElementById('langBtn').onclick = function(){
   try { localStorage.setItem('menu-lang', state.lang); } catch (e) {}
   applyLang();
 };
+function applyHero_(){
+  if (DATA && DATA.hero) document.getElementById('heroImg').src = DATA.hero;
+}
 function init(data){
   DATA = data;
   applyLang();
+  applyHero_();
   show('home');
   resetIdle_();
 }
@@ -911,6 +915,7 @@ function applyData_(data){
   DATA = data;
   if (state.screen === 'detail' && !itemById(state.itemId)) { goHome(); }
   applyLang();
+  applyHero_();
   resetIdle_();
 }
 // GAS へ JSONP でデータを取りに行く（Pages→GAS は通常 fetch が CORS で弾かれるため）。
