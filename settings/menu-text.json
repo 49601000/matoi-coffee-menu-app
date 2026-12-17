@@ -176,6 +176,7 @@
     }
   },
   "screensaver": {
-    "enabled": true
+    "enabled": true,
+    "youtube": []
   }
 }

@@ -65,6 +65,9 @@
       <div class="cat-head"><span class="fname">スクリーンセーバー</span></div>
       <label style="display:block;margin-top:10px;"><input type="checkbox" id="saverEnabled"> スクリーンセーバーを使う</label>
       <p class="note">ONにすると、メニュー画面で2分間操作がないときに、Googleドライブの「_screensaver」フォルダに入れた写真・動画が全画面で自動再生されます。画面をタップするとメニューに戻ります。写真・動画の入れ替えはドライブ側で行ってください。</p>
+      <label style="display:block;margin-top:10px;">YouTube動画（限定公開）のURLを1行に1つ</label>
+      <textarea id="saverYoutube" rows="4" style="width:100%;" placeholder="https://www.youtube.com/watch?v=..."></textarea>
+      <p class="note">YouTubeに限定公開でアップした動画のURLを貼ってください。ドライブの写真の後に、書いた順番で再生されます（音は出ません）。</p>
     </div>
 
     <div id="catList"></div>
@@ -135,6 +138,7 @@ function field(labelText, value, cls){
 
 function render(){
   document.getElementById('saverEnabled').checked = state.screensaverEnabled !== false;
+  document.getElementById('saverYoutube').value = (state.screensaverYoutube || []).join('\n');
   var list = document.getElementById('catList');
   list.innerHTML = '';
   state.categories.forEach(function(c, ci){
@@ -229,6 +233,7 @@ function reload(){
 function collect(){
   var out = JSON.parse(JSON.stringify(state));
   out.screensaverEnabled = document.getElementById('saverEnabled').checked;
+  out.screensaverYoutube = document.getElementById('saverYoutube').value.split('\n').map(function(x){ return x.trim(); }).filter(function(x){ return x; });
   document.querySelectorAll('input[data-role]').forEach(function(inp){
     var role = inp.dataset.role, ci = Number(inp.dataset.ci), ii = Number(inp.dataset.ii);
     var cat = out.categories[ci];

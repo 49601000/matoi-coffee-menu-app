@@ -39,6 +39,8 @@
   #saver { position:fixed; inset:0; z-index:60; background:#000; }
   #saver[hidden] { display:none; }
   #saverImg, #saverVideo { width:100%; height:100%; object-fit:cover; display:block; }
+  #saverYt { position:absolute; inset:0; }
+  #saverYt iframe { width:100%; height:100%; display:block; }
   #saverHint { position:absolute; left:0; right:0; bottom:20px; text-align:center; color:rgba(255,255,255,.8); font-size:15px; text-shadow:0 1px 4px rgba(0,0,0,.8); }
   .admin-link { text-align:right; margin-top:20px; }
   .admin-link a { color:#a68b6b; font-size:13px; }
@@ -162,6 +164,7 @@
 <div id="saver" hidden>
   <img id="saverImg" alt="">
   <video id="saverVideo" muted playsinline style="display:none;"></video>
+  <div id="saverYt" style="display:none;"></div>
   <div id="saverHint">タップでメニューに戻ります</div>
 </div>
 
@@ -730,7 +733,7 @@ function init(data){
 // ===== スクリーンセーバー（2分間操作が無ければ全画面で自動再生） =====
 // ネタは Drive の _screensaver フォルダ。運用ツールのスイッチで ON/OFF。
 var SAVER_IDLE_MS = 120000;
-var saverTimer = null, saverSlideTimer = null, saverIdx = 0, saverActive = false, saverWakeLock = null;
+var saverTimer = null, saverSlideTimer = null, saverIdx = 0, saverActive = false, saverWakeLock = null, saverSeq = 0;
 function saverMedia_(){ return (DATA && DATA.screensaver) || []; }
 function saverEnabled_(){ return !!DATA && DATA.screensaverEnabled !== false && saverMedia_().length > 0; }
 function resetIdle_(){
@@ -756,6 +759,8 @@ function stopSaver_(){
   if (saverSlideTimer) clearTimeout(saverSlideTimer);
   var v = document.getElementById('saverVideo');
   try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
+  var yt = document.getElementById('saverYt'); if (yt) yt.style.display = 'none';
+  stopSaverYouTube_();
   document.getElementById('saver').hidden = true;
   goHome();
   resetIdle_();
@@ -764,9 +769,18 @@ function showSaverItem_(){
   var media = saverMedia_();
   if (!media.length) { stopSaver_(); return; }
   var m = media[saverIdx % media.length]; saverIdx++;
-  var img = document.getElementById('saverImg'), vid = document.getElementById('saverVideo');
+  saverSeq++;
+  var seq = saverSeq;
+  var img = document.getElementById('saverImg'), vid = document.getElementById('saverVideo'), yt = document.getElementById('saverYt');
   if (saverSlideTimer) clearTimeout(saverSlideTimer);
-  if (m.type === 'video') {
+  if (m.type === 'youtube') {
+    img.style.display = 'none'; vid.style.display = 'none';
+    try { vid.pause(); } catch (e) {}
+    yt.style.display = 'block';
+    playSaverYouTube_(m.videoId);
+    saverSlideTimer = setTimeout(function(){ if (seq === saverSeq) showSaverItem_(); }, 600000);
+  } else if (m.type === 'video') {
+    yt.style.display = 'none'; stopSaverYouTube_();
     img.style.display = 'none'; vid.style.display = 'block';
     vid.src = m.url;
     vid.onended = function(){ showSaverItem_(); };
@@ -775,11 +789,58 @@ function showSaverItem_(){
     if (pr && pr.catch) pr.catch(function(){ saverSlideTimer = setTimeout(showSaverItem_, 3000); });
     saverSlideTimer = setTimeout(showSaverItem_, 120000);
   } else {
+    yt.style.display = 'none'; stopSaverYouTube_();
     vid.style.display = 'none';
     try { vid.pause(); } catch (e) {}
     img.style.display = 'block'; img.src = m.url;
     saverSlideTimer = setTimeout(showSaverItem_, 8000);
   }
+}
+// YouTube IFrame Player API はセーバーで初めて必要になったときに読み込む。
+var ytPlayer = null, ytApiReady = false, ytPendingId = null;
+function loadYtApi_(){
+  if (ytApiReady || document.getElementById('ytApiScript')) return;
+  var tag = document.createElement('script');
+  tag.id = 'ytApiScript';
+  tag.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(tag);
+  window.onYouTubeIframeAPIReady = function(){
+    ytApiReady = true;
+    ytPlayer = new YT.Player('saverYt', {
+      width: '100%', height: '100%',
+      playerVars: { autoplay: 1, mute: 1, controls: 0, playsinline: 1, rel: 0, modestbranding: 1, disablekb: 1 },
+      events: {
+        onReady: function(){ if (ytPendingId) { var id = ytPendingId; ytPendingId = null; ytPlayer.loadVideoById(id); } },
+        onStateChange: function(e){
+          if (!saverActive) return;
+          if (e.data === YT.PlayerState.ENDED) { showSaverItem_(); }
+          else if (e.data === YT.PlayerState.PLAYING) {
+            var d = 0;
+            try { d = ytPlayer.getDuration() || 0; } catch (err) {}
+            if (d > 0) {
+              if (saverSlideTimer) clearTimeout(saverSlideTimer);
+              var seq = saverSeq;
+              saverSlideTimer = setTimeout(function(){ if (seq === saverSeq) showSaverItem_(); }, (d + 15) * 1000);
+            }
+          }
+        },
+        onError: function(){
+          if (!saverActive) return;
+          var seq = saverSeq;
+          setTimeout(function(){ if (seq === saverSeq && saverActive) showSaverItem_(); }, 800);
+        }
+      }
+    });
+  };
+}
+function playSaverYouTube_(videoId){
+  loadYtApi_();
+  if (ytApiReady && ytPlayer && ytPlayer.loadVideoById) ytPlayer.loadVideoById(videoId);
+  else ytPendingId = videoId;
+}
+function stopSaverYouTube_(){
+  ytPendingId = null;
+  try { if (ytPlayer && ytPlayer.stopVideo) ytPlayer.stopVideo(); } catch (e) {}
 }
 ['pointerdown', 'touchstart', 'keydown'].forEach(function(ev){
   document.addEventListener(ev, function(){

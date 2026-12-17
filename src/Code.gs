@@ -235,7 +235,22 @@ media.push({ type: 'video', fileId: fid, previewUrl: 'https://drive.google.com/f
 }
 });
 }
+var ytList = (settings.screensaver && settings.screensaver.youtube) || [];
+if (Object.prototype.toString.call(ytList) === '[object Array]') {
+ytList.forEach(function(entry) {
+var vid = extractYouTubeId_(entry);
+if (vid) media.push({ type: 'youtube', videoId: vid });
+});
+}
 return { enabled: enabled, media: media };
+}
+
+/** YouTube の URL（watch / youtu.be / shorts / embed）または動画IDから ID を抽出する。 */
+function extractYouTubeId_(entry) {
+var s = String(entry || '').replace(/^\s+|\s+$/g, '');
+if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+var m = s.match(/[?&]v=([A-Za-z0-9_-]{11})/) || s.match(/youtu\.be\/([A-Za-z0-9_-]{11})/) || s.match(/\/(?:shorts|embed|live)\/([A-Za-z0-9_-]{11})/);
+return m ? m[1] : '';
 }
 
 /**

@@ -100,7 +100,7 @@ enName: cen.name || '', enTagline: cen.tagline || '',
 items: items
 };
 });
-return { categories: categories, screensaverEnabled: !(settings.screensaver && settings.screensaver.enabled === false) };
+return { categories: categories, screensaverEnabled: !(settings.screensaver && settings.screensaver.enabled === false), screensaverYoutube: (settings.screensaver && settings.screensaver.youtube) || [] };
 }
 
 /** 保存ペイロードの構造チェック。問題があれば例外（＝保存しない）。 */
@@ -176,11 +176,22 @@ version: 2,
 note: 'メニューの設定（表示・非表示／文言／値段）はこの1ファイルで管理する。運用ツールから編集すること。キーはフォルダ名。',
 categories: categories,
 items: items,
-screensaver: { enabled: state.screensaverEnabled !== false }
+screensaver: { enabled: state.screensaverEnabled !== false, youtube: adminCleanYoutubeList_(state.screensaverYoutube) }
 };
 settingsFile.setContent(JSON.stringify(out, null, 2));
 var msg = refreshMenuCache();
 return { ok: true, message: '保存しました（バックアップ: ' + backupName + '）。' + msg };
+}
+
+/** スクリーンセーバー用 YouTube URL リストの整形（空行除去・最大50件）。 */
+function adminCleanYoutubeList_(list) {
+if (!list || Object.prototype.toString.call(list) !== '[object Array]') return [];
+var out = [];
+list.forEach(function(x) {
+var s = String(x || '').replace(/^\s+|\s+$/g, '');
+if (s) out.push(s);
+});
+return out.slice(0, 50);
 }
 
 /** 商品フォルダを新規作成する（写真は Drive で入れる）。 */
