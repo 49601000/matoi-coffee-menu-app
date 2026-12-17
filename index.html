@@ -49,11 +49,6 @@
   .video-box { margin-top:18px; border:2px dashed #a68b6b; border-radius:14px; padding:22px 14px; text-align:center; background:#fff8ec; color:#6b5d4f; font-size:14px; }
   .video-box .play { font-size:34px; display:block; margin-bottom:6px; }
   .price-big { font-size:20px; color:#b3541e; font-weight:700; }
-  details.replace { margin-top:22px; background:#fff; border-radius:14px; padding:12px 14px; box-shadow:0 2px 8px rgba(0,0,0,.07); }
-  details.replace summary { cursor:pointer; font-weight:700; padding:6px 0; }
-  .replace p { font-size:13px; color:#6b5d4f; }
-  .replace button { border:0; border-radius:999px; padding:9px 14px; margin:4px 6px 4px 0; cursor:pointer; background:#3b2d23; color:#fff; font-size:14px; min-height:44px; touch-action:manipulation; }
-  .replace button.secondary { background:#e8dcc8; color:#3b2d23; }
   footer { text-align:center; color:#8a7a68; font-size:12px; padding:0 14px calc(24px + env(safe-area-inset-bottom, 0px)); }
 
   /* ===== スマホ（〜600px）: 1カラム・大きめタップ領域 ===== */
@@ -139,16 +134,6 @@
     <div class="thumbs" id="gThumbs"></div>
 
     <div class="video-box" id="videoBox"><span class="play">▶️</span><span id="dVideo"></span></div>
-
-    <details class="replace">
-      <summary id="replaceSummary">店側用：写真を差し替える</summary>
-      <p id="replaceNote">この端末の写真で、その場で差し替え・追加を試せます（保存はされません）。本番では Drive の商品フォルダのファイルを入れ替えるだけで差し替わります。</p>
-      <button type="button" id="btnReplace">今の写真を差し替え</button>
-      <button type="button" id="btnAdd" class="secondary">写真を追加</button>
-      <button type="button" id="btnReset" class="secondary">元に戻す</button>
-      <input type="file" id="fileReplace" accept="image/*" hidden>
-      <input type="file" id="fileAdd" accept="image/*" multiple hidden>
-    </details>
   </section>
 </main>
 
@@ -518,19 +503,11 @@ var L = {
   ja: { back:'← もどる', top:'トップ', menu:'メニュー',
     homeSub:'カテゴリーを選んでください。',
     listSubSuffix:'',
-    replaceSummary:'店側用：写真を差し替える',
-    replaceNote:'この端末の写真で、その場で差し替え・追加を試せます（保存はされません）。本番では Drive の商品フォルダのファイルを入れ替えるだけで差し替わります。',
-    btnReplace:'今の写真を差し替え', btnAdd:'写真を追加', btnReset:'元に戻す',
-    footer:'注文機能はありません。',
-    replacedCap:'差し替え写真', addedCap:'追加写真' },
+    footer:'注文機能はありません。' },
   en: { back:'← Back', top:'Top', menu:'Menu',
     homeSub:'Please choose a category.',
     listSubSuffix:'',
-    replaceSummary:'Staff: replace photos',
-    replaceNote:'Try replacing or adding photos from this device (nothing is saved). In production, swapping files in the Drive item folder is all it takes.',
-    btnReplace:'Replace current photo', btnAdd:'Add photos', btnReset:'Reset',
-    footer:'No ordering available.',
-    replacedCap:'Replaced photo', addedCap:'Added photo' }
+    footer:'No ordering available.' }
 };
 function savedLang(){ try { return localStorage.getItem('menu-lang') || 'ja'; } catch (e) { return 'ja'; } }
 function T(k){ return L[state.lang][k]; }
@@ -538,14 +515,11 @@ function txt(v){ if (v == null) return ''; if (typeof v === 'string') return v; 
 var state = { screen:'home', category:null, itemId:null, photoIdx:0, stack:[], lang: savedLang() };
 // 写真0枚の商品用フォールバック画像（リポのルートに置く no-picture.png）
 var NO_PHOTO_IMG = 'no-picture.png';
-// 差し替えデモ用：itemId -> 作業コピー（元データは書き換えない）
-var photoOverrides = {};
-
 function yen(n){ return '¥' + Number(n).toLocaleString('ja-JP'); }
 function catById(id){ return DATA.categories.filter(function(c){return c.id===id;})[0]; }
 function itemById(id){ return DATA.items.filter(function(i){return i.id===id;})[0]; }
 function photosOf(item){
-  var src = photoOverrides[item.id] || item.photos;
+  var src = item.photos;
   return src.map(function(p){ return (typeof p === 'string') ? {url:p, caption:''} : p; });
 }
 
@@ -673,43 +647,6 @@ function stepPhoto(d){
 }
 
 // 写真差し替えデモ（端末内のみ・保存しない）
-function readAsDataUrl(file, cb){
-  var r = new FileReader();
-  r.onload = function(){ cb(r.result); };
-  r.readAsDataURL(file);
-}
-function ensureOverride(item){
-  if (!photoOverrides[item.id]) {
-    photoOverrides[item.id] = item.photos.map(function(p){ return { url:p.url, caption:p.caption }; });
-  }
-  return photoOverrides[item.id];
-}
-document.getElementById('btnReplace').onclick = function(){ document.getElementById('fileReplace').click(); };
-document.getElementById('btnAdd').onclick = function(){ document.getElementById('fileAdd').click(); };
-document.getElementById('btnReset').onclick = function(){
-  delete photoOverrides[state.itemId]; state.photoIdx = 0; renderGallery();
-};
-document.getElementById('fileReplace').onchange = function(e){
-  var f = e.target.files[0]; if (!f) return;
-  readAsDataUrl(f, function(url){
-    var arr = ensureOverride(itemById(state.itemId));
-    arr[state.photoIdx] = { url:url, caption:T('replacedCap') };
-    renderGallery(); e.target.value = '';
-  });
-};
-document.getElementById('fileAdd').onchange = function(e){
-  var files = Array.prototype.slice.call(e.target.files || []); if (!files.length) return;
-  var arr = ensureOverride(itemById(state.itemId));
-  var done = 0;
-  files.forEach(function(f){
-    readAsDataUrl(f, function(url){
-      arr.push({ url:url, caption:T('addedCap') });
-      if (++done === files.length) { state.photoIdx = arr.length - 1; renderGallery(); }
-    });
-  });
-  e.target.value = '';
-};
-
 document.getElementById('backBtn').onclick = goBack;
 document.getElementById('gPrev').onclick = function(){ stepPhoto(-1); };
 document.getElementById('gNext').onclick = function(){ stepPhoto(1); };
@@ -736,11 +673,6 @@ function applyLang(){
   document.getElementById('homeTitle').textContent = T('menu');
   document.getElementById('homeSub').textContent = T('homeSub');
   document.getElementById('footerText').textContent = T('footer');
-  document.getElementById('replaceSummary').textContent = T('replaceSummary');
-  document.getElementById('replaceNote').textContent = T('replaceNote');
-  document.getElementById('btnReplace').textContent = T('btnReplace');
-  document.getElementById('btnAdd').textContent = T('btnAdd');
-  document.getElementById('btnReset').textContent = T('btnReset');
   renderHome();
   if (state.screen === 'list') renderList();
   if (state.screen === 'detail') renderDetail();
