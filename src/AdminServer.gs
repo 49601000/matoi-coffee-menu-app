@@ -100,7 +100,7 @@ enName: cen.name || '', enTagline: cen.tagline || '',
 items: items
 };
 });
-return { categories: categories };
+return { categories: categories, screensaverEnabled: !(settings.screensaver && settings.screensaver.enabled === false) };
 }
 
 /** 保存ペイロードの構造チェック。問題があれば例外（＝保存しない）。 */
@@ -175,7 +175,8 @@ var out = {
 version: 2,
 note: 'メニューの設定（表示・非表示／文言／値段）はこの1ファイルで管理する。運用ツールから編集すること。キーはフォルダ名。',
 categories: categories,
-items: items
+items: items,
+screensaver: { enabled: state.screensaverEnabled !== false }
 };
 settingsFile.setContent(JSON.stringify(out, null, 2));
 var msg = refreshMenuCache();

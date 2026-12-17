@@ -36,6 +36,10 @@
   .cat-card { border:0; border-radius:16px; padding:0; overflow:hidden; font-size:22px; font-weight:700; cursor:pointer; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.08); min-height:44px; touch-action:manipulation; }
   .cat-img { width:100%; aspect-ratio:16/10; object-fit:cover; display:block; background:#e8dcc8; }
   .cat-media { position:relative; display:block; }
+  #saver { position:fixed; inset:0; z-index:60; background:#000; }
+  #saver[hidden] { display:none; }
+  #saverImg, #saverVideo { width:100%; height:100%; object-fit:cover; display:block; }
+  #saverHint { position:absolute; left:0; right:0; bottom:20px; text-align:center; color:rgba(255,255,255,.8); font-size:15px; text-shadow:0 1px 4px rgba(0,0,0,.8); }
   .admin-link { text-align:right; margin-top:20px; }
   .admin-link a { color:#a68b6b; font-size:13px; }
   .cat-onimg { position:absolute; left:50%; bottom:20%; transform:translateX(-50%); color:#fff; font-size:30px; font-weight:700; letter-spacing:.14em; white-space:nowrap; text-shadow:0 2px 10px rgba(0,0,0,.75), 0 0 24px rgba(0,0,0,.5), 0 0 4px rgba(0,0,0,.65); }
@@ -155,11 +159,19 @@
 
 <footer id="footerText">注文機能はありません。</footer>
 
+<div id="saver" hidden>
+  <img id="saverImg" alt="">
+  <video id="saverVideo" muted playsinline style="display:none;"></video>
+  <div id="saverHint">タップでメニューに戻ります</div>
+</div>
+
 <script type="application/json" id="menuJson"><?!= menuJson ?></script>
 <script>
 // GAS 外（ブラウザ単体プレビュー）でも動くよう、Code.gs と同じサンプルデータを同梱。
 // GAS 上では google.script.run.getMenuData() の戻り値が優先される。
 var FALLBACK_DATA = {
+  "screensaverEnabled": false,
+  "screensaver": [],
   "categories": [
     {
       "id": "drink",
@@ -519,11 +531,11 @@ var L = {
   ja: { back:'← もどる', top:'トップ', menu:'メニュー',
     homeSub:'カテゴリーを選んでください。\n（商品をタップしてください）',
     listSubSuffix:'',
-    footer:'注文機能はありません。', adminLink:'管理者用' },
+    footer:'注文機能はありません。', adminLink:'管理者用', saverHint:'タップでメニューに戻ります' },
   en: { back:'← Back', top:'Top', menu:'Menu',
     homeSub:'Please choose a category.\n(Tap an item to see it up close.)',
     listSubSuffix:'',
-    footer:'No ordering available.', adminLink:'Admin' }
+    footer:'No ordering available.', adminLink:'Admin', saverHint:'Tap to return to the menu' }
 };
 function savedLang(){ try { return localStorage.getItem('menu-lang') || 'ja'; } catch (e) { return 'ja'; } }
 function T(k){ return L[state.lang][k]; }
@@ -692,6 +704,7 @@ function applyLang(){
   document.getElementById('heroMenu').textContent = T('menu');
   document.getElementById('homeSub').textContent = T('homeSub');
   document.getElementById('footerText').textContent = T('footer');
+  document.getElementById('saverHint').textContent = T('saverHint');
   var al = document.getElementById('adminLink');
   if (al) {
     al.textContent = T('adminLink');
@@ -712,7 +725,71 @@ function init(data){
   DATA = data;
   applyLang();
   show('home');
+  resetIdle_();
 }
+// ===== スクリーンセーバー（2分間操作が無ければ全画面で自動再生） =====
+// ネタは Drive の _screensaver フォルダ。運用ツールのスイッチで ON/OFF。
+var SAVER_IDLE_MS = 120000;
+var saverTimer = null, saverSlideTimer = null, saverIdx = 0, saverActive = false, saverWakeLock = null;
+function saverMedia_(){ return (DATA && DATA.screensaver) || []; }
+function saverEnabled_(){ return !!DATA && DATA.screensaverEnabled !== false && saverMedia_().length > 0; }
+function resetIdle_(){
+  if (saverActive) return;
+  if (saverTimer) clearTimeout(saverTimer);
+  if (saverEnabled_()) saverTimer = setTimeout(startSaver_, SAVER_IDLE_MS);
+}
+function requestWakeLock_(){
+  try {
+    if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function(w){ saverWakeLock = w; }).catch(function(){});
+  } catch (e) {}
+}
+function startSaver_(){
+  if (!saverEnabled_()) return;
+  saverActive = true; saverIdx = 0;
+  document.getElementById('saver').hidden = false;
+  requestWakeLock_();
+  showSaverItem_();
+}
+function stopSaver_(){
+  if (!saverActive) return;
+  saverActive = false;
+  if (saverSlideTimer) clearTimeout(saverSlideTimer);
+  var v = document.getElementById('saverVideo');
+  try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
+  document.getElementById('saver').hidden = true;
+  goHome();
+  resetIdle_();
+}
+function showSaverItem_(){
+  var media = saverMedia_();
+  if (!media.length) { stopSaver_(); return; }
+  var m = media[saverIdx % media.length]; saverIdx++;
+  var img = document.getElementById('saverImg'), vid = document.getElementById('saverVideo');
+  if (saverSlideTimer) clearTimeout(saverSlideTimer);
+  if (m.type === 'video') {
+    img.style.display = 'none'; vid.style.display = 'block';
+    vid.src = m.url;
+    vid.onended = function(){ showSaverItem_(); };
+    vid.onerror = function(){ saverSlideTimer = setTimeout(showSaverItem_, 500); };
+    var pr = vid.play();
+    if (pr && pr.catch) pr.catch(function(){ saverSlideTimer = setTimeout(showSaverItem_, 3000); });
+    saverSlideTimer = setTimeout(showSaverItem_, 120000);
+  } else {
+    vid.style.display = 'none';
+    try { vid.pause(); } catch (e) {}
+    img.style.display = 'block'; img.src = m.url;
+    saverSlideTimer = setTimeout(showSaverItem_, 8000);
+  }
+}
+['pointerdown', 'touchstart', 'keydown'].forEach(function(ev){
+  document.addEventListener(ev, function(){
+    if (saverActive) stopSaver_(); else resetIdle_();
+  }, { passive: true });
+});
+document.addEventListener('visibilitychange', function(){
+  if (!document.hidden && saverActive) requestWakeLock_();
+});
+
 // ===== データ取得（2026-12-17 本番構成: GitHub Pages ＝ 器、GAS ＝ データ係） =====
 // GAS をデプロイしたら、その /exec URL をここに入れる（空なら従来動作）。
 var GAS_DATA_URL = 'https://script.google.com/macros/s/AKfycbyar6qCYWF2GWwD6_mooOi-oMdBHrKKdhuMt7RXKjPHPIZXts90lrB3rRZNP8HonwaEsA/exec';
@@ -737,6 +814,7 @@ function applyData_(data){
   DATA = data;
   if (state.screen === 'detail' && !itemById(state.itemId)) { goHome(); }
   applyLang();
+  resetIdle_();
 }
 // GAS へ JSONP でデータを取りに行く（Pages→GAS は通常 fetch が CORS で弾かれるため）。
 function fetchMenuJsonp_(){

@@ -89,7 +89,7 @@ return getMenuDataCached_();
 // 写真やフォルダを直したら refreshMenuCache() を実行する（任意でシートに
 // カスタムメニューを付ける場合は onOpenMenu_ からも呼べる）。
 // キャッシュが切れた場合（最大 6 時間）だけ再構築される。
-var CACHE_KEY = 'menu_data_v1';
+var CACHE_KEY = 'menu_data_v2';
 var CACHE_TTL_SEC = 21600; // CacheService の上限 = 6 時間
 
 function getMenuDataCached_() {
@@ -203,7 +203,39 @@ items.push(buildItemFromFolder_(folder, catId, idx, entry));
 });
 });
 categories.sort(function(a, b) { return a.sort - b.sort; });
-return { categories: categories, items: items };
+var saver = buildScreensaver_(root, settings);
+return { categories: categories, items: items, screensaver: saver.media, screensaverEnabled: saver.enabled };
+}
+
+/**
+* スクリーンセーバー用メディア: ルート直下の「_screensaver」フォルダの中身。
+* 有効/無効は設定ファイルの screensaver.enabled（無ければ有効）。
+* 写真は CDN 直リンク、動画はプレビューURLと直接再生URLの両方を返す。
+*/
+function buildScreensaver_(root, settings) {
+var enabled = !(settings.screensaver && settings.screensaver.enabled === false);
+var media = [];
+var it = root.getFoldersByName('_screensaver');
+if (it.hasNext()) {
+var folder = it.next();
+var files = [];
+var fit = folder.getFiles();
+while (fit.hasNext()) files.push(fit.next());
+files.sort(function(x, y) {
+var d = x.getDateCreated().getTime() - y.getDateCreated().getTime();
+return d !== 0 ? d : (x.getId() < y.getId() ? -1 : 1);
+});
+files.forEach(function(file) {
+var mime = file.getMimeType();
+var fid = file.getId();
+if (mime.indexOf('image/') === 0) {
+media.push({ type: 'photo', fileId: fid, url: 'https://drive.google.com/thumbnail?id=' + fid + '&sz=w1600' });
+} else if (mime.indexOf('video/') === 0) {
+media.push({ type: 'video', fileId: fid, previewUrl: 'https://drive.google.com/file/d/' + fid + '/preview', url: 'https://drive.google.com/uc?export=download&id=' + fid });
+}
+});
+}
+return { enabled: enabled, media: media };
 }
 
 /**

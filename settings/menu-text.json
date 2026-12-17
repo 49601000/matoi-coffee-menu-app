@@ -174,5 +174,8 @@
         "desc": "From the Google Business Profile menu. Price TBD."
       }
     }
+  },
+  "screensaver": {
+    "enabled": true
   }
 }
