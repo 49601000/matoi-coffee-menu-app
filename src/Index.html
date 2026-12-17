@@ -37,7 +37,6 @@
   .cat-img { width:100%; aspect-ratio:16/10; object-fit:cover; display:block; background:#e8dcc8; }
   .cat-media { position:relative; display:block; }
   .cat-onimg { position:absolute; left:50%; bottom:20%; transform:translateX(-50%); color:#fff; font-size:30px; font-weight:700; letter-spacing:.14em; white-space:nowrap; text-shadow:0 2px 10px rgba(0,0,0,.75), 0 0 24px rgba(0,0,0,.5), 0 0 4px rgba(0,0,0,.65); }
-  .cat-label { display:block; padding:20px 16px 24px; }
   .cat-card .emoji { font-size:44px; display:block; margin-bottom:8px; }
   .cat-card small { display:block; font-size:13px; font-weight:400; color:#6b5d4f; margin-top:6px; }
   #itemList { display:grid; grid-template-columns:1fr; gap:12px; }
@@ -69,7 +68,6 @@
     #backBtn { min-width:76px; font-size:14px; }
     .cat-grid { grid-template-columns:1fr; gap:10px; }
     .cat-card { font-size:20px; }
-    .cat-label { padding:16px 14px 20px; }
     .cat-card .emoji { font-size:36px; margin-bottom:4px; }
     .cat-card small { margin-top:2px; }
     .item-card img { width:96px; height:76px; }
@@ -590,8 +588,7 @@ function renderHome(){
     var b = document.createElement('button');
     b.className = 'cat-card'; b.type = 'button';
     b.innerHTML = '<span class="cat-media"><img class="cat-img" src="cat-'+c.id+'.jpg" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'none\'">'
-      + '<span class="cat-onimg">'+txt(c.name)+'</span></span>'
-      + '<span class="cat-label"><span class="emoji">'+c.emoji+'</span>'+txt(c.name)+'<small>'+txt(c.tagline)+(state.lang==='ja' ? '（'+n+'品）' : ' ('+n+' items)')+'</small></span>';
+      + '<span class="cat-onimg">'+txt(c.name)+'</span></span>';
     b.onclick = function(){ go('list', { category: c.id }); };
     grid.appendChild(b);
   });
