@@ -23,13 +23,14 @@
   .shop { font-weight:700; font-size:17px; }
   .crumb { max-width:720px; margin:6px auto 0; font-size:23px; opacity:.9; }
   .crumb a { color:#ffd98a; cursor:pointer; text-decoration:underline; padding:10px 4px; display:inline-block; }
+  body.on-home #backBtn, body.on-home .shop, body.on-home .crumb { display:none; }
   main { max-width:720px; margin:0 auto; padding:16px 14px 40px; }
   .view { display:none; } .view.active { display:block; }
   h1 { font-size:24px; margin:8px 0 4px; } .sub { color:#6b5d4f; margin:0 0 16px; line-height:1.6; }
   .hero-wrap { position:relative; margin:4px 0 14px; }
   .hero { width:100%; aspect-ratio:16/10; object-fit:cover; border-radius:16px; display:block; background:#e8dcc8; }
   .hero-name { position:absolute; top:12px; right:14px; color:#fff; font-weight:700; font-size:22px; letter-spacing:.08em; text-shadow:0 1px 6px rgba(0,0,0,.65), 0 0 2px rgba(0,0,0,.5); }
-  .hero-menu { position:absolute; bottom:12px; right:14px; color:#fff; font-weight:700; font-size:20px; letter-spacing:.12em; text-transform:uppercase; text-shadow:0 1px 6px rgba(0,0,0,.65), 0 0 2px rgba(0,0,0,.5); }
+  .hero-menu { position:absolute; bottom:12px; left:16px; color:#14100c; font-weight:700; font-size:60px; letter-spacing:.12em; text-transform:uppercase; text-shadow:0 0 6px #fff, 0 0 16px rgba(255,255,255,.9), 2px 2px 3px rgba(255,255,255,.95), -1px -1px 2px rgba(255,255,255,.8); }
   .cat-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   .cat-card { border:0; border-radius:16px; padding:28px 16px; font-size:22px; font-weight:700; cursor:pointer; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.08); min-height:44px; touch-action:manipulation; }
   .cat-card .emoji { font-size:44px; display:block; margin-bottom:8px; }
@@ -115,7 +116,6 @@
       <span class="hero-name">MATOI COFFEE</span>
       <span class="hero-menu" id="heroMenu">メニュー</span>
     </div>
-    <h1 id="homeTitle">メニュー</h1>
     <p class="sub" id="homeSub">カテゴリーを選んでください。</p>
     <div class="cat-grid" id="catGrid"></div>
   </section>
@@ -534,6 +534,7 @@ function photosOf(item){
 
 function show(screen){
   state.screen = screen;
+  document.body.classList.toggle('on-home', screen === 'home');
   ['home','list','detail'].forEach(function(s){
     document.getElementById('view-'+s).classList.toggle('active', s===screen);
   });
@@ -679,7 +680,6 @@ document.addEventListener('keydown', function(e){
 function applyLang(){
   document.getElementById('backBtn').textContent = T('back');
   document.getElementById('langBtn').textContent = (state.lang === 'ja' ? 'EN' : 'JP');
-  document.getElementById('homeTitle').textContent = T('menu');
   document.getElementById('heroMenu').textContent = T('menu');
   document.getElementById('homeSub').textContent = T('homeSub');
   document.getElementById('footerText').textContent = T('footer');
