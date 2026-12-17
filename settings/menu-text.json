@@ -8,11 +8,11 @@
       "sort": 0,
       "ja": {
         "name": "ドリンク",
-        "tagline": "写真で見るドリンクメニュー"
+        "tagline": "商品をタップすると写真が大きく見られます"
       },
       "en": {
         "name": "Drinks",
-        "tagline": "Drinks menu in photos"
+        "tagline": "Tap an item to see larger photos"
       }
     },
     "food": {
@@ -21,11 +21,11 @@
       "sort": 1,
       "ja": {
         "name": "フード",
-        "tagline": "写真で見るフードメニュー"
+        "tagline": "商品をタップすると写真が大きく見られます"
       },
       "en": {
         "name": "Food",
-        "tagline": "Food menu in photos"
+        "tagline": "Tap an item to see larger photos"
       }
     }
   },

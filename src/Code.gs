@@ -73,7 +73,7 @@ ok: true, service: 'matoi-coffee-menu', categories: data.categories.length, item
 
 /**
 * フロント（Index.html）から google.script.run で呼ばれる。
-* モックではサンプルデータをそのまま返す。
+* キャッシュ済みのメニューデータ（実データ）を返す。
 *
 * @return {{categories: Array, items: Array}} メニューデータ
 */
@@ -285,7 +285,7 @@ previewUrl: 'https://drive.google.com/file/d/' + fid + '/preview'
 return item;
 }
 
-// ===== サンプルデータ（モック） =====
+// ===== サンプルデータ（フォールバック用） =====
 // 写真はプレースホルダ URL。1 商品 = 複数枚が前提。
 // 本番では Drive フォルダ内のファイル一覧に置き換わる。
 var SAMPLE_MENU = {
@@ -298,8 +298,8 @@ var SAMPLE_MENU = {
       },
       "emoji": "🥤",
       "tagline": {
-        "ja": "写真で見るドリンクメニュー",
-        "en": "Drinks menu in photos"
+        "ja": "商品をタップすると写真が大きく見られます",
+        "en": "Tap an item to see larger photos"
       }
     },
     {
@@ -310,8 +310,8 @@ var SAMPLE_MENU = {
       },
       "emoji": "🍽️",
       "tagline": {
-        "ja": "写真で見るフードメニュー",
-        "en": "Food menu in photos"
+        "ja": "商品をタップすると写真が大きく見られます",
+        "en": "Tap an item to see larger photos"
       }
     }
   ],
@@ -339,8 +339,8 @@ var SAMPLE_MENU = {
         }
       ],
       "videoNote": {
-        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
-        "en": "Video (mock): a Drive video will be embedded here in production."
+        "ja": "動画は準備中です",
+        "en": "Video coming soon."
       }
     },
     {
@@ -366,8 +366,8 @@ var SAMPLE_MENU = {
         }
       ],
       "videoNote": {
-        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
-        "en": "Video (mock): a Drive video will be embedded here in production."
+        "ja": "動画は準備中です",
+        "en": "Video coming soon."
       }
     },
     {
@@ -393,8 +393,8 @@ var SAMPLE_MENU = {
         }
       ],
       "videoNote": {
-        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
-        "en": "Video (mock): a Drive video will be embedded here in production."
+        "ja": "動画は準備中です",
+        "en": "Video coming soon."
       }
     },
     {
@@ -420,8 +420,8 @@ var SAMPLE_MENU = {
         }
       ],
       "videoNote": {
-        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
-        "en": "Video (mock): a Drive video will be embedded here in production."
+        "ja": "動画は準備中です",
+        "en": "Video coming soon."
       }
     },
     {
@@ -447,8 +447,8 @@ var SAMPLE_MENU = {
         }
       ],
       "videoNote": {
-        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
-        "en": "Video (mock): a Drive video will be embedded here in production."
+        "ja": "動画は準備中です",
+        "en": "Video coming soon."
       }
     },
     {
@@ -474,8 +474,8 @@ var SAMPLE_MENU = {
         }
       ],
       "videoNote": {
-        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
-        "en": "Video (mock): a Drive video will be embedded here in production."
+        "ja": "動画は準備中です",
+        "en": "Video coming soon."
       }
     },
     {
@@ -501,8 +501,8 @@ var SAMPLE_MENU = {
         }
       ],
       "videoNote": {
-        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
-        "en": "Video (mock): a Drive video will be embedded here in production."
+        "ja": "動画は準備中です",
+        "en": "Video coming soon."
       }
     },
     {
@@ -514,7 +514,7 @@ var SAMPLE_MENU = {
       },
       "price": null,
       "description": {
-        "ja": "Google ビジネスプロフィールの提供メニューより。※価格は未確定（モック）",
+        "ja": "Google ビジネスプロフィールの提供メニューより。※価格は未確定",
         "en": "From the Google Business Profile menu. Price TBD."
       },
       "photos": [
@@ -528,8 +528,8 @@ var SAMPLE_MENU = {
         }
       ],
       "videoNote": {
-        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
-        "en": "Video (mock): a Drive video will be embedded here in production."
+        "ja": "動画は準備中です",
+        "en": "Video coming soon."
       }
     },
     {
@@ -541,7 +541,7 @@ var SAMPLE_MENU = {
       },
       "price": null,
       "description": {
-        "ja": "Google ビジネスプロフィールの提供メニューより。※価格は未確定（モック）",
+        "ja": "Google ビジネスプロフィールの提供メニューより。※価格は未確定",
         "en": "From the Google Business Profile menu. Price TBD."
       },
       "photos": [
@@ -555,8 +555,8 @@ var SAMPLE_MENU = {
         }
       ],
       "videoNote": {
-        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
-        "en": "Video (mock): a Drive video will be embedded here in production."
+        "ja": "動画は準備中です",
+        "en": "Video coming soon."
       }
     },
     {
@@ -568,7 +568,7 @@ var SAMPLE_MENU = {
       },
       "price": null,
       "description": {
-        "ja": "Google ビジネスプロフィールの提供メニューより。※価格は未確定（モック）",
+        "ja": "Google ビジネスプロフィールの提供メニューより。※価格は未確定",
         "en": "From the Google Business Profile menu. Price TBD."
       },
       "photos": [
@@ -582,8 +582,8 @@ var SAMPLE_MENU = {
         }
       ],
       "videoNote": {
-        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
-        "en": "Video (mock): a Drive video will be embedded here in production."
+        "ja": "動画は準備中です",
+        "en": "Video coming soon."
       }
     },
     {
@@ -595,7 +595,7 @@ var SAMPLE_MENU = {
       },
       "price": null,
       "description": {
-        "ja": "Google ビジネスプロフィールの提供メニューより。※価格は未確定（モック）",
+        "ja": "Google ビジネスプロフィールの提供メニューより。※価格は未確定",
         "en": "From the Google Business Profile menu. Price TBD."
       },
       "photos": [
@@ -609,8 +609,8 @@ var SAMPLE_MENU = {
         }
       ],
       "videoNote": {
-        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
-        "en": "Video (mock): a Drive video will be embedded here in production."
+        "ja": "動画は準備中です",
+        "en": "Video coming soon."
       }
     },
     {
@@ -622,7 +622,7 @@ var SAMPLE_MENU = {
       },
       "price": null,
       "description": {
-        "ja": "Google ビジネスプロフィールの提供メニューより。※価格は未確定（モック）",
+        "ja": "Google ビジネスプロフィールの提供メニューより。※価格は未確定",
         "en": "From the Google Business Profile menu. Price TBD."
       },
       "photos": [
@@ -636,8 +636,8 @@ var SAMPLE_MENU = {
         }
       ],
       "videoNote": {
-        "ja": "動画枠（モック）：本番では Drive の動画を差し込む",
-        "en": "Video (mock): a Drive video will be embedded here in production."
+        "ja": "動画は準備中です",
+        "en": "Video coming soon."
       }
     }
   ]
