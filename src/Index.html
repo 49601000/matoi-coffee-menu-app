@@ -26,7 +26,10 @@
   main { max-width:720px; margin:0 auto; padding:16px 14px 40px; }
   .view { display:none; } .view.active { display:block; }
   h1 { font-size:24px; margin:8px 0 4px; } .sub { color:#6b5d4f; margin:0 0 16px; line-height:1.6; }
-  .hero { width:100%; aspect-ratio:16/10; object-fit:cover; border-radius:16px; display:block; margin:4px 0 14px; background:#e8dcc8; }
+  .hero-wrap { position:relative; margin:4px 0 14px; }
+  .hero { width:100%; aspect-ratio:16/10; object-fit:cover; border-radius:16px; display:block; background:#e8dcc8; }
+  .hero-name { position:absolute; top:12px; right:14px; color:#fff; font-weight:700; font-size:20px; letter-spacing:.08em; text-shadow:0 1px 6px rgba(0,0,0,.65), 0 0 2px rgba(0,0,0,.5); }
+  .hero-menu { position:absolute; bottom:12px; right:14px; color:#fff; font-weight:700; font-size:18px; letter-spacing:.12em; text-transform:uppercase; text-shadow:0 1px 6px rgba(0,0,0,.65), 0 0 2px rgba(0,0,0,.5); }
   .cat-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   .cat-card { border:0; border-radius:16px; padding:28px 16px; font-size:22px; font-weight:700; cursor:pointer; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.08); min-height:44px; touch-action:manipulation; }
   .cat-card .emoji { font-size:44px; display:block; margin-bottom:8px; }
@@ -107,7 +110,11 @@
 <main>
   <!-- トップ -->
   <section id="view-home" class="view active">
-    <img class="hero" src="top-hero.jpg" alt="店内の様子">
+    <div class="hero-wrap">
+      <img class="hero" src="top-hero.jpg" alt="店内の様子">
+      <span class="hero-name">MATOI COFFEE</span>
+      <span class="hero-menu" id="heroMenu">メニュー</span>
+    </div>
     <h1 id="homeTitle">メニュー</h1>
     <p class="sub" id="homeSub">カテゴリーを選んでください。</p>
     <div class="cat-grid" id="catGrid"></div>
@@ -673,6 +680,7 @@ function applyLang(){
   document.getElementById('backBtn').textContent = T('back');
   document.getElementById('langBtn').textContent = (state.lang === 'ja' ? 'EN' : 'JP');
   document.getElementById('homeTitle').textContent = T('menu');
+  document.getElementById('heroMenu').textContent = T('menu');
   document.getElementById('homeSub').textContent = T('homeSub');
   document.getElementById('footerText').textContent = T('footer');
   renderHome();
