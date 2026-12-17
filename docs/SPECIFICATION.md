@@ -1,15 +1,25 @@
-# SPECIFICATION — メニュー表示 Web アプリ（モック）
+# SPECIFICATION — メニュー表示 Web アプリ
 
-Status: モック仕様確定（本番データ連携は未実装）
+Status: 本番構成を確定（2026-12-17）。実装は移行作業中。
 
 ## Purpose
 注文させるのではなく、商品を写真・動画で見てもらうためのメニュー表示 Web アプリ。
-GAS の Web アプリとして公開し、QR コードからスマホで開く想定。
+店頭の QR コードからスマホで開く想定。
+
+## Architecture（2026-12-17 確定、旧 GAS 配信案を置き換え）
+役割分担は次の 3 層に確定した：
+- **GitHub Pages ＝ 表の器**: メニュー画面（HTML/CSS/JS＋アイコン）を配信する。
+  GAS 配信では `apple-touch-icon` が効かない（配信ドメインが script.google.com になる）ため、
+  ホーム画面アイコンと表示速度の両面で Pages 配信が正。
+- **GAS ＝ 裏方**: (1) Drive を走査してメニューデータを JSONP で返すデータ係、
+  (2) 運用者向けの JSON 管理ツール画面。コードは `src/` に同居し、デプロイは 1 本。
+- **Drive ＝ 正本**: 写真・動画ファイルと設定ファイル `menu-text.json`（シートは使わない）。
 
 ## Intended users and environment
-- Intended user: 店舗の来客（閲覧者）／店側（写真・メニューの差し替え担当）
-- Runtime / platform: Google Apps Script（HtmlService）＋ スマホブラウザ
-- Data source(s): モックは `src/Code.gs` 内のサンプルデータ。本番は Google Drive のみ（シートは使わない）
+- 閲覧者: 店舗の来客（一般客。ただし店頭利用が前提のため、想定外の操作への対策は過剰にしない）
+- 運用者: 店側の運用者（イッチではない）。表示・非表示や文言の変更は運用ツールから行う
+- Runtime / platform: GitHub Pages（閲覧画面）＋ Google Apps Script（データ／運用ツール）＋ スマホブラウザ
+- Data source(s): モックは `src/Code.gs` 内のサンプルデータ。本番は Google Drive のみ
 - Source of truth: Drive フォルダ「マトイコーヒー-menu-app」（ID: `1HUsX2x6ZbuGjgL7K-vAR31Ni3KDoVsc5`）の入れ子構造そのもの
 
 ## Required behavior
@@ -82,39 +92,68 @@ GAS の Web アプリとして公開し、QR コードからスマホで開く�
 - 文言（品名・値段・一言）はルート直下の設定ファイル **`menu-text.json` の 1 ファイルで管理**する
   （作成済み、ID: `1jvF0gh9J_qDs7sclaB4nQrJVR7wrX6FW`）。キーは商品フォルダ名で、
   `{ price, ja: {name, desc}, en: {name, desc} }` を持つ。設定に無い商品はフォルダ名のみで表示
+- **カテゴリの動的化（2026-12-17 確定）**: カテゴリは drink/food 固定をやめ、ルート直下の
+  フォルダはすべてカテゴリとして扱う。カテゴリの表示名・絵文字・タグライン・並び順は
+  `menu-text.json` の `categories` 節で管理し、定義が無いフォルダはフォルダ名から自動生成する
+- **表示・非表示（2026-12-17 確定）**: カテゴリ／商品それぞれに `visible` を `menu-text.json`
+  側で持つ。`visible: false` のカテゴリは配下ごと非表示、商品は個別に非表示。
+  設定が無い場合は表示（後方互換）。フォルダの削除やリネームでは切り替えない
 - フォルダ内の画像は全部 photos、動画は全部 videos（本数任意）。**ファイル名は無視する**：種別は mimeType で判定し、並びは作成日時 → ファイル ID で決定的に決める
 - 価格・説明は設定ファイル側が正。無ければ価格なし・説明なしで表示する
 - 写真の差し替え・追加・削除 = フォルダ内のファイル操作だけ。コードは触らない
 - 中身の出典: ドリンクは note 記事（ https://note.com/matoicoffee/n/nbbac35ac0c7d ）の
   メニュー一覧、フードはマトイコーヒーの Google ビジネスプロフィールを参照する
 
-## Operation model（確定）
-- 運営はほぼ運営者 1 人。データのアップロード・更新は低頻度
-- 閲覧者は不特定多数の他人（Google ログインなしで閲覧できること）
-- よって「更新の即時反映」より「閲覧の速さ」を優先する設計にする
+## Operation model（2026-12-17 更新）
+- 運用は店側の運用者（イッチではない）が行う。更新は低頻度
+- 写真・動画のアップロードは Drive で行う（現行通り）
+- 表示・非表示、文言・価格、フォルダ作成などの管理操作は運用ツール（下記）から行う
+- 閲覧者は一般客（Google ログインなしで閲覧できること）。店頭利用が前提
+- 「更新の即時反映」より「閲覧の速さ」を優先する（ただし管理操作の反映は即時）
+
+## 運用ツール（2026-12-17 確定）
+メニュー本体とは別に、JSON 管理専用の Web ツールを GAS で作る（同一プロジェクトに同居、
+`doGet` のパラメータで振り分け、URL を運用者へリンク共有する）。
+- できること: カテゴリ／商品の一覧と表示・非表示トグル、価格・文言（JP/EN）の編集、
+  商品フォルダの新規作成、カテゴリフォルダの追加
+- 保存先は Drive の `menu-text.json` 本体（ツールはその編集画面に徹する）
+- 保存時に構造チェック（壊れた JSON は保存しない）＋旧版バックアップを Drive に自動保存
+- 保存と同時に ScriptCache をクリアし、次回データ取得から即反映する
+- 認証は共通パスコード 1 つ（店頭前提のため過剰にしない）。パスコードは Script Properties に置く
 
 ## Performance design（閲覧主体・低頻度更新前提）
-1. **データを HTML に埋め込む**: `doGet()` がメニュー JSON をテンプレートに注入して返す。
-   フロントは `google.script.run` の往復なしで即描画（埋め込みが無い環境では従来どおり取得）
-2. **ScriptCache（最大 6 時間）**: 組み立て済み JSON をキャッシュし、閲覧リクエストでは
-   Drive 走査も原則しない。低頻度更新なので 6 時間キャッシュでも実害は小さい
-3. **手動リフレッシュ**: **Drive 側を更新したら**、運営者が `refreshMenuCache()`（内部で `buildMenuData_()` を再実行）を叩いて即反映。閲覧者側からキャッシュを
+1. **器とデータの分離**: Pages の画面（器）は即表示し、メニューデータは GAS から
+   **JSONP** で取得する（Pages→GAS の通常 fetch は CORS で弾かれるため）。
+   GAS の URL は Pages 側に定数 1 箇所で持つ
+2. **端末キャッシュ**: 前回取得したデータを端末（localStorage）に保持して即表示し、
+   裏で最新を取り直す。店頭で繰り返し開く使い方では体感ほぼ即時になる
+3. **ScriptCache（最大 6 時間）**: GAS 側は組み立て済み JSON をキャッシュし、
+   データリクエストでは Drive 走査を原則しない
+4. **手動リフレッシュ**: 写真など Drive 側を直接更新したら `refreshMenuCache()` で即反映。
+   運用ツール経由の保存は自動でキャッシュクリアする。閲覧者側からキャッシュを
    壊せる入口は置かない（Drive 走査の誘発＝クォータ攻撃を避ける）
-4. **画像は Google CDN 直配信**: ファイル ID から `drive.google.com/thumbnail?id=...&sz=`
+5. **画像は Google CDN 直配信**: ファイル ID から `drive.google.com/thumbnail?id=...&sz=`
    で URL を組み立てる。一覧は `sz=w400` の小さいサムネイル＋ `loading="lazy"`、
    詳細は `sz=w1200`。GAS が画像実体を中継しない（遅い・クォータを食うため）
-5. **動画は Drive プレビューの埋め込み**（`file/d/<id>/preview` を iframe、遅延読み込み）
+6. **動画は Drive プレビューの埋め込み**（`file/d/<id>/preview` を iframe、遅延読み込み）
+7. **写真 0 枚ガード（実装済み 2026-12-17）**: 写真が無い商品はリポ直下の
+   `no-picture.png`（NO PICTURE 画像）をフォールバック表示し、一覧・詳細は壊れない
 
 ## Production migration notes
 1. ~~`CONFIG` への実 ID 設定~~ 完了: ルートフォルダ ID は設定済み
 2. `buildMenuData_()` の中身を `getMenuDataFromSources_()`（実装済み）に置き換える：
-   ルート → drink/food フォルダ → 商品フォルダを走査し、テキストファイルがあれば読み、
-   photos / videos を組み立てる（画像・動画とも本数任意）
-3. 写真・動画フォルダは「リンクを知っている全員が閲覧可」で共有する
+   ルート → カテゴリフォルダ → 商品フォルダを走査し、設定ファイルがあれば読み、
+   photos / videos を組み立てる（画像・動画とも本数任意）。
+   あわせてカテゴリ動的化と `visible` の反映を行う
+3. GAS の `doGet` を振り分け化する: データ返却（JSONP）／運用ツール画面／（従来の GAS 配信画面は廃止）
+4. Pages 側（ルート `index.html`）を「埋め込みサンプル表示」から「GAS へ JSONP で
+   データ取得＋端末キャッシュ」方式へ改修する。`src/Index.html` との同期運用は
+   この改修時点で見直す（器は Pages が正、GAS 側に画面は持たない）
+5. 写真・動画フォルダは「リンクを知っている全員が閲覧可」で共有する
    （閲覧者は他人であり、画像は CDN から直接配信されるため）。新規ファイルはフォルダ共有を継承
-4. デプロイは executeAs = USER_DEPLOYING / access = ANYONE の Web アプリとして公開し、
-   URL を QR コード化する（`appsscript.json` 設定済み）
-5. 初回はエディタから `refreshMenuCache()` を 1 回実行してキャッシュを温める
+6. デプロイは executeAs = USER_DEPLOYING / access = ANYONE の Web アプリとして公開する
+   （`appsscript.json` 設定済み）。店頭 QR コードは Pages の URL から作る
+7. 初回はエディタから `refreshMenuCache()` を 1 回実行してキャッシュを温める
 
 ## Out of scope
 - 注文・カート・決済・在庫管理
