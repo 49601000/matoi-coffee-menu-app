@@ -228,6 +228,14 @@ return d !== 0 ? d : (x.getId() < y.getId() ? -1 : 1);
 files.forEach(function(file) {
 var mime = file.getMimeType();
 var fid = file.getId();
+if (mime === 'application/vnd.google-apps.shortcut') {
+// Drive のショートカットは実体を指す。リンク先の ID・種類で扱う。
+try {
+var det = file.getShortcutDetails();
+fid = det.getTargetId();
+mime = det.getTargetMimeType() || '';
+} catch (e) { return; }
+}
 if (mime.indexOf('image/') === 0) {
 media.push({ type: 'photo', fileId: fid, url: 'https://drive.google.com/thumbnail?id=' + fid + '&sz=w1600' });
 } else if (mime.indexOf('video/') === 0) {
