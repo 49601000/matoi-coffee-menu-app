@@ -36,6 +36,8 @@
   .cat-card { border:0; border-radius:16px; padding:0; overflow:hidden; font-size:22px; font-weight:700; cursor:pointer; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.08); min-height:44px; touch-action:manipulation; }
   .cat-img { width:100%; aspect-ratio:16/10; object-fit:cover; display:block; background:#e8dcc8; }
   .cat-media { position:relative; display:block; }
+  .admin-link { text-align:right; margin-top:20px; }
+  .admin-link a { color:#a68b6b; font-size:13px; }
   .cat-onimg { position:absolute; left:50%; bottom:20%; transform:translateX(-50%); color:#fff; font-size:30px; font-weight:700; letter-spacing:.14em; white-space:nowrap; text-shadow:0 2px 10px rgba(0,0,0,.75), 0 0 24px rgba(0,0,0,.5), 0 0 4px rgba(0,0,0,.65); }
   .cat-card .emoji { font-size:44px; display:block; margin-bottom:8px; }
   .cat-card small { display:block; font-size:13px; font-weight:400; color:#6b5d4f; margin-top:6px; }
@@ -122,6 +124,7 @@
     </div>
     <p class="sub" id="homeSub">カテゴリーを選んでください。<br>（商品をタップしてください）</p>
     <div class="cat-grid" id="catGrid"></div>
+    <div class="admin-link"><a id="adminLink" href="#" target="_top">管理者用</a></div>
   </section>
 
   <!-- 商品一覧 -->
@@ -516,11 +519,11 @@ var L = {
   ja: { back:'← もどる', top:'トップ', menu:'メニュー',
     homeSub:'カテゴリーを選んでください。\n（商品をタップしてください）',
     listSubSuffix:'',
-    footer:'注文機能はありません。' },
+    footer:'注文機能はありません。', adminLink:'管理者用' },
   en: { back:'← Back', top:'Top', menu:'Menu',
     homeSub:'Please choose a category.\n(Tap an item to see it up close.)',
     listSubSuffix:'',
-    footer:'No ordering available.' }
+    footer:'No ordering available.', adminLink:'Admin' }
 };
 function savedLang(){ try { return localStorage.getItem('menu-lang') || 'ja'; } catch (e) { return 'ja'; } }
 function T(k){ return L[state.lang][k]; }
@@ -689,6 +692,12 @@ function applyLang(){
   document.getElementById('heroMenu').textContent = T('menu');
   document.getElementById('homeSub').textContent = T('homeSub');
   document.getElementById('footerText').textContent = T('footer');
+  var al = document.getElementById('adminLink');
+  if (al) {
+    al.textContent = T('adminLink');
+    if (typeof GAS_DATA_URL !== 'undefined' && GAS_DATA_URL) { al.href = GAS_DATA_URL + '?tool=1'; al.style.display = ''; }
+    else { al.style.display = 'none'; }
+  }
   renderHome();
   if (state.screen === 'list') renderList();
   if (state.screen === 'detail') renderDetail();
