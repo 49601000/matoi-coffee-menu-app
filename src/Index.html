@@ -44,11 +44,9 @@
   #saverHint { position:absolute; left:0; right:0; bottom:20px; text-align:center; color:rgba(255,255,255,.8); font-size:15px; text-shadow:0 1px 4px rgba(0,0,0,.8); }
   #bottomBar { display:flex; justify-content:space-between; align-items:center; margin-top:20px; }
   .admin-link a { color:#a68b6b; font-size:13px; }
-  #saverSwitch { position:relative; width:64px; height:36px; border-radius:999px; background:#2e7d32; cursor:pointer; touch-action:none; flex:none; -webkit-tap-highlight-color:transparent; }
-  #saverSwitch.off { background:#b8ab97; }
+  #saverSwitch { position:relative; width:64px; height:36px; border-radius:999px; background:#a68b6b; cursor:pointer; touch-action:none; flex:none; -webkit-tap-highlight-color:transparent; }
   body:not(.on-home) #saverSwitch { display:none; }
-  #saverKnob { position:absolute; top:3px; left:31px; width:30px; height:30px; border-radius:50%; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.3); pointer-events:none; transition:left .15s; }
-  #saverSwitch.off #saverKnob { left:3px; }
+  #saverKnob { position:absolute; top:3px; left:3px; width:30px; height:30px; border-radius:50%; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.3); pointer-events:none; transition:left .15s; }
   .admin-link a { color:#a68b6b; font-size:13px; }
   .cat-onimg { position:absolute; left:50%; bottom:20%; transform:translateX(-50%); color:#fff; font-size:30px; font-weight:700; letter-spacing:.14em; white-space:nowrap; text-shadow:0 2px 10px rgba(0,0,0,.75), 0 0 24px rgba(0,0,0,.5), 0 0 4px rgba(0,0,0,.65); }
   .cat-card .emoji { font-size:44px; display:block; margin-bottom:8px; }
@@ -137,7 +135,7 @@
     <p class="sub" id="homeSub">カテゴリーを選んでください。<br>（商品をタップしてください）</p>
     <div class="cat-grid" id="catGrid"></div>
     <div id="bottomBar">
-      <div id="saverSwitch" role="switch" aria-checked="true" aria-label="screensaver"><div id="saverKnob"></div></div>
+      <div id="saverSwitch" role="button" aria-label="screensaver start"><div id="saverKnob"></div></div>
       <div class="admin-link"><a id="adminLink" href="#" target="_top">管理者用</a></div>
     </div>
   </section>
@@ -736,7 +734,6 @@ document.getElementById('langBtn').onclick = function(){
 function init(data){
   DATA = data;
   applyLang();
-  renderSaverSwitch_();
   show('home');
   resetIdle_();
 }
@@ -745,22 +742,7 @@ function init(data){
 var SAVER_IDLE_MS = 120000;
 var saverTimer = null, saverSlideTimer = null, saverIdx = 0, saverActive = false, saverWakeLock = null, saverSeq = 0;
 function saverMedia_(){ return (DATA && DATA.screensaver) || []; }
-var SAVER_LOCAL_KEY = 'matoi-saver-local';
-function localSaverOn_(){ try { return localStorage.getItem(SAVER_LOCAL_KEY) !== 'off'; } catch (e) { return true; } }
-function saverEnabled_(){ return !!DATA && DATA.screensaverEnabled !== false && localSaverOn_() && saverMedia_().length > 0; }
-function renderSaverSwitch_(){
-  var sw = document.getElementById('saverSwitch');
-  if (!sw) return;
-  var on = localSaverOn_();
-  sw.classList.toggle('off', !on);
-  sw.setAttribute('aria-checked', on ? 'true' : 'false');
-}
-function setLocalSaver_(on){
-  try { localStorage.setItem(SAVER_LOCAL_KEY, on ? 'on' : 'off'); } catch (e) {}
-  renderSaverSwitch_();
-  if (saverTimer) clearTimeout(saverTimer);
-  resetIdle_();
-}
+function saverEnabled_(){ return !!DATA && DATA.screensaverEnabled !== false && saverMedia_().length > 0; }
 function resetIdle_(){
   if (saverActive) return;
   if (saverTimer) clearTimeout(saverTimer);
@@ -875,41 +857,33 @@ function stopSaverYouTube_(){
 document.addEventListener('visibilitychange', function(){
   if (!document.hidden && saverActive) requestWakeLock_();
 });
-// トップ画面最下段のスイッチャー: ノブをスワイプして確定する（誤タップ防止）。
-// この端末だけの ON/OFF で、運用ツールのスイッチがマスター。
+// トップ画面最下段のスイッチャー: つまみを右へスワイプし切ると
+// スクリーンセーバーがその場で起動する（誤タップ防止のためスワイプ確定）。
 (function(){
   var sw = document.getElementById('saverSwitch');
   if (!sw) return;
   var drag = null;
   sw.addEventListener('pointerdown', function(e){
-    drag = { x: e.clientX, on: localSaverOn_(), moved: false };
+    drag = { x: e.clientX };
     try { sw.setPointerCapture(e.pointerId); } catch (err) {}
     e.preventDefault();
   });
   sw.addEventListener('pointermove', function(e){
     if (!drag) return;
     var dx = e.clientX - drag.x;
-    if (Math.abs(dx) > 6) drag.moved = true;
-    var base = drag.on ? 31 : 3;
-    var left = Math.max(3, Math.min(31, base + dx));
+    var left = Math.max(3, Math.min(31, 3 + dx));
     document.getElementById('saverKnob').style.left = left + 'px';
   });
   sw.addEventListener('pointerup', function(e){
     if (!drag) return;
     var dx = e.clientX - drag.x;
-    var on = drag.on;
-    if (drag.moved) {
-      if (drag.on && dx < -12) on = false;
-      else if (!drag.on && dx > 12) on = true;
-    }
     drag = null;
     document.getElementById('saverKnob').style.left = '';
-    setLocalSaver_(on);
+    if (dx >= 24) startSaver_();
   });
   sw.addEventListener('pointercancel', function(){
     drag = null;
     document.getElementById('saverKnob').style.left = '';
-    renderSaverSwitch_();
   });
 })();
 
