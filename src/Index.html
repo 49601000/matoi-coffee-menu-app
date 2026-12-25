@@ -53,7 +53,7 @@
   .cat-card small { display:block; font-size:13px; font-weight:400; color:#6b5d4f; margin-top:6px; }
   #itemList { display:grid; grid-template-columns:1fr; gap:12px; }
   .item-card { display:flex; gap:12px; width:100%; text-align:left; border:0; background:#fff; border-radius:14px; padding:10px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.07); touch-action:manipulation; }
-  .item-thumb { width:110px; height:84px; overflow:hidden; border-radius:10px; background:#e8dcc8; flex:none; }
+  .item-thumb { width:110px; aspect-ratio:4/3; overflow:hidden; border-radius:10px; background:#e8dcc8; flex:none; }
   .item-thumb img { width:100%; height:100%; object-fit:cover; object-position:center 70%; display:block; }
   .item-card .name { font-size:18px; font-weight:700; }
   .item-card .price { color:#b3541e; font-weight:700; margin:2px 0; }
@@ -84,7 +84,7 @@
     .cat-card { font-size:20px; }
     .cat-card .emoji { font-size:36px; margin-bottom:4px; }
     .cat-card small { margin-top:2px; }
-    .item-thumb { width:96px; height:76px; }
+    .item-thumb { width:96px; }
     .item-card .name { font-size:17px; }
     .thumb-wrap { width:64px; height:48px; }
   }
@@ -99,9 +99,8 @@
     .cat-card .emoji { font-size:56px; }
     #itemList { grid-template-columns:1fr 1fr; gap:16px; }
     .item-card { flex-direction:column; padding:12px; }
-    .item-thumb { width:100%; height:170px; }
+    .item-thumb { width:100%; }
     .item-card .name { font-size:19px; margin-top:4px; }
-    .gallery img.main { aspect-ratio:16/10; }
     .thumb-wrap { width:88px; height:66px; }
   }
 
@@ -111,8 +110,7 @@
     main { max-width:1080px; }
     #itemList { grid-template-columns:repeat(3, 1fr); gap:16px; }
     .item-card { flex-direction:column; padding:12px; }
-    .item-thumb { width:100%; height:180px; }
-    .gallery img.main { aspect-ratio:16/9; }
+    .item-thumb { width:100%; }
   }
 </style>
 </head>
