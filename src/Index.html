@@ -53,7 +53,8 @@
   .cat-card small { display:block; font-size:13px; font-weight:400; color:#6b5d4f; margin-top:6px; }
   #itemList { display:grid; grid-template-columns:1fr; gap:12px; }
   .item-card { display:flex; gap:12px; width:100%; text-align:left; border:0; background:#fff; border-radius:14px; padding:10px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.07); touch-action:manipulation; }
-  .item-card img { width:110px; height:84px; object-fit:cover; object-position:center 70%; border-radius:10px; background:#e8dcc8; flex:none; }
+  .item-thumb { width:110px; height:84px; overflow:hidden; border-radius:10px; background:#e8dcc8; flex:none; }
+  .item-thumb img { width:100%; height:100%; object-fit:cover; object-position:center 70%; display:block; }
   .item-card .name { font-size:18px; font-weight:700; }
   .item-card .price { color:#b3541e; font-weight:700; margin:2px 0; }
   .item-card .desc { font-size:13px; color:#6b5d4f; line-height:1.5; }
@@ -65,8 +66,9 @@
   .g-count { position:absolute; right:10px; bottom:10px; background:rgba(0,0,0,.65); color:#fff; padding:3px 10px; border-radius:999px; font-size:13px; }
   .g-cap { font-size:14px; color:#4c4036; margin:8px 2px 0; min-height:20px; }
   .thumbs { display:flex; gap:8px; margin-top:10px; overflow-x:auto; padding-bottom:4px; -webkit-overflow-scrolling:touch; }
-  .thumbs img { width:72px; height:54px; object-fit:cover; object-position:center 70%; border-radius:8px; cursor:pointer; border:3px solid transparent; background:#e8dcc8; flex:none; }
-  .thumbs img.sel { border-color:#b3541e; }
+  .thumb-wrap { width:72px; height:54px; overflow:hidden; border-radius:8px; cursor:pointer; border:3px solid transparent; background:#e8dcc8; flex:none; }
+  .thumb-wrap img { width:100%; height:100%; object-fit:cover; object-position:center 70%; display:block; }
+  .thumb-wrap.sel { border-color:#b3541e; }
   .video-box { margin-top:18px; border:2px dashed #a68b6b; border-radius:14px; padding:22px 14px; text-align:center; background:#fff8ec; color:#6b5d4f; font-size:14px; }
   .video-box .play { font-size:34px; display:block; margin-bottom:6px; }
   .price-big { font-size:20px; color:#b3541e; font-weight:700; }
@@ -82,9 +84,9 @@
     .cat-card { font-size:20px; }
     .cat-card .emoji { font-size:36px; margin-bottom:4px; }
     .cat-card small { margin-top:2px; }
-    .item-card img { width:96px; height:76px; }
+    .item-thumb { width:96px; height:76px; }
     .item-card .name { font-size:17px; }
-    .thumbs img { width:64px; height:48px; }
+    .thumb-wrap { width:64px; height:48px; }
   }
 
   /* ===== タブレット（601〜1024px）: 幅を広げ、一覧は2カラムのカード型 ===== */
@@ -97,10 +99,10 @@
     .cat-card .emoji { font-size:56px; }
     #itemList { grid-template-columns:1fr 1fr; gap:16px; }
     .item-card { flex-direction:column; padding:12px; }
-    .item-card img { width:100%; height:170px; }
+    .item-thumb { width:100%; height:170px; }
     .item-card .name { font-size:19px; margin-top:4px; }
     .gallery img.main { aspect-ratio:16/10; }
-    .thumbs img { width:88px; height:66px; }
+    .thumb-wrap { width:88px; height:66px; }
   }
 
   /* ===== PC（1025px〜）: 一覧3カラム、詳細は写真を大きく ===== */
@@ -109,7 +111,7 @@
     main { max-width:1080px; }
     #itemList { grid-template-columns:repeat(3, 1fr); gap:16px; }
     .item-card { flex-direction:column; padding:12px; }
-    .item-card img { width:100%; height:180px; }
+    .item-thumb { width:100%; height:180px; }
     .gallery img.main { aspect-ratio:16/9; }
   }
 </style>
@@ -619,6 +621,14 @@ function renderHome(){
     grid.appendChild(b);
   });
 }
+function applyPhotoStyle(img, p){
+  var x = (p && p.x != null) ? Number(p.x) : 50;
+  var y = (p && p.y != null) ? Number(p.y) : 70;
+  var z = (p && p.zoom != null) ? Number(p.zoom) : 1;
+  img.style.objectPosition = x + '% ' + y + '%';
+  img.style.transformOrigin = x + '% ' + y + '%';
+  img.style.transform = z > 1 ? 'scale(' + z + ')' : '';
+}
 function renderList(){
   var c = catById(state.category);
   document.getElementById('listTitle').textContent = txt(c.name);
@@ -629,8 +639,10 @@ function renderList(){
     var photos = photosOf(item);
     var b = document.createElement('button');
     b.className = 'item-card'; b.type = 'button';
-    b.innerHTML = '<img alt="" loading="lazy" decoding="async"><div><div class="name"></div><div class="price"></div><div class="desc"></div><div class="count">📷 写真 '+photos.length+' 枚'+(item.videos && item.videos.length ? '＋動画 '+item.videos.length+' 本' : '＋動画枠')+'</div></div>';
-    b.querySelector('img').src = photos.length ? (photos[0].thumb || photos[0].url) : NO_PHOTO_IMG;
+    b.innerHTML = '<span class="item-thumb"><img alt="" loading="lazy" decoding="async"></span><div><div class="name"></div><div class="price"></div><div class="desc"></div><div class="count">📷 写真 '+photos.length+' 枚'+(item.videos && item.videos.length ? '＋動画 '+item.videos.length+' 本' : '＋動画枠')+'</div></div>';
+    var cardImg = b.querySelector('img');
+    cardImg.src = photos.length ? (photos[0].thumb || photos[0].url) : NO_PHOTO_IMG;
+    applyPhotoStyle(cardImg, photos[0]);
     b.querySelector('.name').textContent = txt(item.name);
     b.querySelector('.price').textContent = (item.price != null ? yen(item.price) : '');
     b.querySelector('.desc').textContent = txt(item.description);
@@ -659,7 +671,7 @@ function renderGallery(){
   var item = itemById(state.itemId);
   var photos = photosOf(item);
   if (!photos.length) {
-    document.getElementById('gMain').src = NO_PHOTO_IMG;
+    var gm0 = document.getElementById('gMain'); gm0.src = NO_PHOTO_IMG; applyPhotoStyle(gm0, null);
     document.getElementById('gCap').textContent = '';
     document.getElementById('gCount').textContent = '0 / 0';
     document.getElementById('gThumbs').innerHTML = '';
@@ -667,17 +679,20 @@ function renderGallery(){
   }
   if (state.photoIdx >= photos.length) state.photoIdx = 0;
   var p = photos[state.photoIdx];
-  document.getElementById('gMain').src = p.url;
+  var gm = document.getElementById('gMain'); gm.src = p.url; applyPhotoStyle(gm, p);
   document.getElementById('gCap').textContent = p.caption || '';
   document.getElementById('gCount').textContent = (state.photoIdx+1) + ' / ' + photos.length;
   var th = document.getElementById('gThumbs');
   th.innerHTML = '';
   photos.forEach(function(ph, idx){
+    var wrap = document.createElement('span');
+    wrap.className = 'thumb-wrap' + (idx === state.photoIdx ? ' sel' : '');
     var img = document.createElement('img');
     img.src = ph.thumb || ph.url; img.alt = ph.caption || ''; img.loading = 'lazy'; img.decoding = 'async';
-    if (idx === state.photoIdx) img.className = 'sel';
-    img.onclick = function(){ state.photoIdx = idx; renderGallery(); };
-    th.appendChild(img);
+    applyPhotoStyle(img, ph);
+    wrap.onclick = function(){ state.photoIdx = idx; renderGallery(); };
+    wrap.appendChild(img);
+    th.appendChild(wrap);
   });
 }
 function stepPhoto(d){
